@@ -1,215 +1,340 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Tasks</title>
-    
-    <!-- Google Fonts: Poppins -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎯</text></svg>">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Bootstrap 5 CSS untuk UI Cepat & Kemas -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/styles/github-dark.min.css">
 
     <style>
-        body {
-            font-family: 'Poppins', sans-serif;
-            background-color: #333;
-            color: #f4f7f6;
+        html { background: #13151b; color-scheme: dark; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+            --color-canvas: #13151b;
+            --color-panel: #1a1d25;
+            --color-card: #242936;
+            --color-line: #363d4d;
+            --color-ink: #eceef4;
+            --color-muted: #a3abbd;
+            --color-accent: #4f46e5;
+            --color-accent-hover: #4338ca;
+            --color-focus: #a5a1ff;
+            --color-danger: #ff9a9a;
+            --color-danger-solid: #d13438;
+            --color-danger-hover: #b72b2f;
+            --color-todo: #7cb3ff;
+            --color-doing: #f2b84b;
+            --color-done: #5fcf8f;
         }
-        .todo-container {
-            max-width: 600px;
-            margin: 50px auto;
-            background: #cbcbcb;
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+
+        @layer base {
+            :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+            html:has(dialog[open]) { overflow: hidden; }
+            dialog::backdrop { background: rgb(0 0 0 / 0.65); }
+            body[data-dropping] :is(#dropzone, #board) { outline: 2px dashed var(--color-focus); outline-offset: 4px; }
         }
-        .task-done {
-            text-decoration: line-through;
-            color: #286e40;
-            /* color: #adb5bd; */
+
+        @layer components {
+            .btn {
+                @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-transparent px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+            }
+            .btn-primary { @apply bg-accent text-white not-disabled:hover:bg-accent-hover; }
+            .btn-quiet { @apply border-line text-ink not-disabled:hover:bg-card; }
+            .btn-danger { @apply text-danger not-disabled:hover:bg-danger/10; }
+            .btn-danger-solid { @apply bg-danger-solid text-white not-disabled:hover:bg-danger-hover; }
+            .btn-icon {
+                @apply inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-line hover:text-ink;
+            }
+            .field {
+                @apply w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-muted aria-invalid:border-danger;
+            }
+            select.field { @apply h-10.5 px-2.5; }
+            .field-label { @apply mb-1.5 block text-sm font-medium; }
+            .key { @apply rounded border border-line bg-card px-1.5 py-0.5 font-sans text-xs text-ink; }
+            .note-list:empty::before {
+                content: "No notes here yet";
+                @apply block rounded-lg border border-dashed border-line px-3 py-6 text-center text-sm text-muted;
+            }
+            .note-ghost { @apply opacity-40; }
+            .note-dragging { @apply shadow-2xl shadow-black; }
+            .view-tab {
+                @apply cursor-pointer rounded-md border border-transparent px-3 py-1 text-sm font-medium text-muted transition-colors hover:text-ink aria-pressed:border-line aria-pressed:bg-canvas aria-pressed:text-ink;
+            }
+            .markdown {
+                @apply text-sm leading-relaxed wrap-anywhere;
+
+                & :is(p, ul, ol, blockquote, .table-scroll, .code-block) { @apply mb-4; }
+                & p { @apply whitespace-pre-wrap; }
+                & ul { @apply list-disc pl-6; }
+                & ol { @apply list-decimal pl-6; }
+                & li + li { @apply mt-1; }
+                & li:has(> input, > p > input) { @apply -ml-5 list-none; }
+                & input { @apply mr-2 align-[-2px] accent-done; }
+                & :is(h3, h4, h5, h6) { @apply mt-6 mb-3 font-semibold; }
+                & :is(.heading-1, .heading-2) { @apply border-b border-line pb-1.5 text-lg; }
+                & .heading-1 { @apply text-xl; }
+                & .heading-3 { @apply text-base; }
+                & a { @apply text-focus underline; }
+                & strong { @apply font-semibold; }
+                & blockquote { @apply border-l-4 border-line pl-4 text-muted; }
+                & hr { @apply my-6 border-line; }
+                & code { @apply rounded bg-line/60 px-1.5 py-0.5 font-mono text-[0.9em]; }
+                & pre { @apply overflow-x-auto px-4 py-3 font-mono text-[13px] leading-normal [scrollbar-width:thin] [tab-size:4]; }
+                & .table-scroll { @apply overflow-x-auto; }
+                & :is(th, td) { @apply border border-line px-3 py-1.5; }
+                & th { @apply bg-card font-semibold; }
+                & th:not([align]) { @apply text-left; }
+                & :is(li, blockquote) > :is(ul, ol) { @apply mt-1; }
+                & :is(li, blockquote) > :last-child, & > :last-child { @apply mb-0; }
+                & > :first-child { @apply mt-0; }
+            }
         }
-        .list-group-item {
-            transition: all 0.2s ease;
-            border: 1px solid #edf2f7;
-            margin-bottom: 8px;
-            border-radius: 8px !important;
+
+        .markdown pre code.hljs { padding: 0; overflow: visible; background: none; font-size: inherit; }
+
+        body [data-swal2-theme="dark"] {
+            --swal2-background: var(--color-panel);
+            --swal2-color: var(--color-ink);
+            --swal2-border: 1px solid var(--color-line);
+            --swal2-toast-border: 1px solid var(--color-line);
+            --swal2-border-radius: 1rem;
+            --swal2-width: 26rem;
+            --swal2-icon-zoom: 0.7;
+            --swal2-timer-progress-bar-background: var(--color-focus);
         }
-        .list-group-item:hover {
-            background-color: #f8f9fa;
-        }
-        .btn-add {
-            background-color: #4f46e5;
-            color: white;
-        }
-        .btn-add:hover {
-            background-color: #4338ca;
-            color: white;
-        }
+        .swal2-popup:not(.swal2-toast) .swal2-title { font-size: 1.25rem; }
+        .swal2-popup:not(.swal2-toast) .swal2-html-container { color: var(--color-muted); font-size: 0.875rem; }
+        .swal2-toast .swal2-actions { padding: 0 1em 0.25em; }
     </style>
 </head>
-<body>
+<body class="bg-canvas font-sans text-ink antialiased">
 
-<div class="container">
-    <div class="todo-container">
-        <div class="text-center mb-4">
-            <h2 class="fw-bold text-dark">🎯 My Tasks</h2>
-            <p class="text-muted small" id="currentDate"></p>
-        </div>
+<main class="flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)]">
 
-        <form id="todoForm" class="row g-2 mb-4">
-            <div class="col-9">
-                <input type="text" id="taskInput" class="form-control form-control-lg" placeholder="Add New Task..." autocomplete="off">
+    <section aria-labelledby="tasksHeading" class="flex min-h-0 flex-col gap-5 border-b border-line bg-panel p-5 lg:border-r lg:border-b-0">
+        <header>
+            <h1 id="tasksHeading" class="text-xl font-semibold">🎯 My Tasks</h1>
+            <p id="currentDate" class="mt-1 text-sm text-muted"></p>
+        </header>
+
+        <form id="todoForm" novalidate>
+            <div class="flex gap-2">
+                <label for="taskInput" class="sr-only">New task</label>
+                <input type="text" id="taskInput" class="field" placeholder="Add a task" autocomplete="off" aria-describedby="taskError">
+                <button type="submit" class="btn btn-primary" aria-label="Add task">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                </button>
             </div>
-            <div class="col-3 d-grid">
-                <button type="submit" class="btn btn-add btn-lg"><i class="bi bi-plus-lg"></i></button>
-            </div>
+            <p id="taskError" class="mt-2 text-sm text-danger" role="alert" hidden>Please enter a task before adding.</p>
         </form>
 
-        <ul class="list-group" id="taskList">
-            <!-- Task akan dimasukkan di sini secara dinamik -->
-        </ul>
+        <div class="flex min-h-0 flex-1 flex-col">
+            <ul id="taskList" class="-m-1 flex min-h-0 flex-col gap-2 p-1 [scrollbar-width:thin] lg:overflow-y-auto"></ul>
+            <p id="taskEmpty" class="py-6 text-center text-sm text-muted" hidden>No tasks left. Enjoy your day! 😎</p>
+        </div>
 
-        <div class="text-end mt-4 pt-3 border-top">
-            <button id="clearAllBtn" class="btn btn-sm btn-outline-danger">
-                <i class="bi bi-trash3"></i> Clear All
+        <footer class="border-t border-line pt-4">
+            <div class="h-1.5 overflow-hidden rounded-full bg-card" aria-hidden="true">
+                <div id="taskBar" class="h-full w-0 rounded-full bg-done motion-safe:transition-[width]"></div>
+            </div>
+            <div class="mt-3 flex items-center justify-between gap-3">
+                <p id="taskProgress" class="text-sm text-muted"></p>
+                <button type="button" id="clearAllBtn" class="btn btn-danger -mr-3.5">
+                    <i class="bi bi-trash3" aria-hidden="true"></i> Clear All
+                </button>
+            </div>
+        </footer>
+    </section>
+
+    <section aria-labelledby="notesHeading" class="flex min-h-0 min-w-0 flex-1 flex-col gap-5 p-5">
+        <header class="flex flex-wrap items-center gap-2">
+            <div class="min-w-0 flex-1 basis-64">
+                <h2 id="notesHeading" class="text-xl font-semibold">Notes</h2>
+                <p class="mt-1 text-sm text-muted pointer-coarse:hidden">
+                    Press <kbd class="key">Ctrl</kbd> + <kbd class="key">V</kbd> anywhere to turn a screenshot into a note.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="exportBtn" class="btn btn-quiet"><i class="bi bi-download" aria-hidden="true"></i> Export</button>
+                <button type="button" id="importBtn" class="btn btn-quiet"><i class="bi bi-upload" aria-hidden="true"></i> Import</button>
+                <input type="file" id="importInput" accept=".json,application/json" hidden>
+                <button type="button" id="newNoteBtn" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> New note</button>
+            </div>
+        </header>
+
+        <p id="boardError" class="rounded-lg border border-danger px-4 py-3 text-sm text-danger" role="alert" hidden>
+            Your notes could not be loaded. Check that this browser allows site data for this page, then reload.
+        </p>
+
+        <div id="board" class="grid min-h-0 flex-1 gap-4 rounded-xl md:grid-cols-3 lg:grid-rows-[minmax(0,1fr)]"></div>
+    </section>
+</main>
+
+<dialog id="noteDialog" tabindex="-1" aria-labelledby="noteDialogHeading" class="m-auto w-full max-w-none max-h-none overflow-hidden bg-panel text-ink sm:w-4xl sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl sm:border sm:border-line">
+    <form id="noteForm" class="flex h-dvh flex-col sm:h-auto sm:max-h-[90dvh]" novalidate>
+        <header class="flex items-center justify-between gap-3 border-b border-line py-3 pr-3 pl-5">
+            <h2 id="noteDialogHeading" class="text-base font-semibold"></h2>
+            <button type="button" class="btn-icon" data-close aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </header>
+
+        <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 [scrollbar-width:thin]">
+            <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
+                <div>
+                    <label for="noteTitle" class="field-label">Title</label>
+                    <input type="text" id="noteTitle" class="field" maxlength="150" autocomplete="off">
+                </div>
+                <div>
+                    <label for="noteStatus" class="field-label">Column</label>
+                    <select id="noteStatus" class="field"></select>
+                </div>
+            </div>
+
+            <div>
+                <label for="noteBody" class="field-label">Description</label>
+                <div class="rounded-lg border border-line bg-canvas outline-offset-2 outline-focus has-[textarea:focus-visible]:outline-2">
+                    <div class="sticky -top-5 z-10 flex min-h-11 items-center gap-1 rounded-t-lg border-b border-line bg-card px-1.5">
+                        <div role="group" aria-label="Description view" class="flex gap-1">
+                            <button type="button" class="view-tab" data-view="write">Write</button>
+                            <button type="button" class="view-tab" data-view="preview">Preview</button>
+                        </div>
+                        <button type="button" id="codeBlockBtn" class="btn-icon ml-auto size-8" aria-label="Add code block" title="Add code block">
+                            <i class="bi bi-code-slash" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <textarea id="noteBody" class="block field-sizing-content min-h-48 w-full resize-y px-4 py-3 font-mono text-sm outline-none" rows="10" aria-describedby="noteBodyHint"></textarea>
+                    <div id="notePreview" class="markdown min-h-48 px-4 py-3.5" hidden></div>
+                </div>
+                <p id="noteBodyHint" class="mt-1.5 text-xs text-muted">
+                    GitHub-style Markdown works here. Put code between <code class="text-ink">```</code> lines, or start with <code class="text-ink">```json</code> to set the language.
+                </p>
+            </div>
+
+            <div role="group" aria-labelledby="screenshotsLabel">
+                <p id="screenshotsLabel" class="field-label">Screenshots</p>
+                <div id="dropzone" class="rounded-lg border border-dashed border-line p-4">
+                    <ul id="noteImages" class="grid grid-cols-2 gap-3 not-empty:mb-4 sm:grid-cols-3"></ul>
+                    <p class="text-center text-sm text-muted">
+                        <span class="pointer-coarse:hidden">Paste with <kbd class="key">Ctrl</kbd> + <kbd class="key">V</kbd>, drop images here, or</span>
+                        <button type="button" id="pickImagesBtn" class="inline-block cursor-pointer font-medium text-focus underline pointer-coarse:p-2 pointer-coarse:first-letter:uppercase">choose files</button>
+                    </p>
+                    <input type="file" id="imageInput" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp" multiple hidden>
+                </div>
+            </div>
+
+            <p id="noteError" class="text-sm text-danger" role="alert" hidden></p>
+        </div>
+
+        <footer class="flex items-center gap-2 border-t border-line px-5 py-3">
+            <button type="button" id="deleteNoteBtn" class="btn btn-danger -ml-3.5"><i class="bi bi-trash3" aria-hidden="true"></i> Delete</button>
+            <button type="button" class="btn btn-quiet ml-auto" data-close>Cancel</button>
+            <button type="submit" id="saveNoteBtn" class="btn btn-primary">Save note</button>
+        </footer>
+    </form>
+</dialog>
+
+<dialog id="lightbox" aria-label="Screenshot viewer" class="h-dvh max-h-none w-screen max-w-none bg-canvas text-ink">
+    <div class="flex h-full flex-col">
+        <header class="flex items-center gap-1 px-4 py-3">
+            <p id="lightboxCount" class="mr-auto text-sm"></p>
+            <button type="button" id="lightboxZoom" class="btn-icon" aria-label="Show at full size"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+            <button type="button" id="lightboxClose" class="btn-icon" aria-label="Close viewer"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </header>
+        <div class="flex min-h-0 flex-1 items-center gap-2 px-2 pb-4">
+            <button type="button" class="lightbox-step btn-icon" data-step="-1" aria-label="Previous screenshot"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <div id="lightboxStage" class="flex h-full min-w-0 flex-1 overflow-auto" tabindex="0" role="group" aria-label="Screenshot">
+                <img id="lightboxImage" class="m-auto" alt="" draggable="false">
+            </div>
+            <button type="button" class="lightbox-step btn-icon" data-step="1" aria-label="Next screenshot"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+    </div>
+</dialog>
+
+<template id="taskTemplate">
+    <li class="flex items-center gap-1 rounded-lg border border-line bg-card pr-1.5 pl-3">
+        <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5">
+            <input type="checkbox" class="task-checkbox size-4.5 shrink-0 cursor-pointer accent-done">
+            <span class="task-text min-w-0 text-sm wrap-anywhere"></span>
+        </label>
+        <button type="button" class="delete-btn btn-icon hover:text-danger"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+    </li>
+</template>
+
+<template id="columnTemplate">
+    <section class="note-column flex min-h-0 min-w-0 flex-col rounded-xl bg-panel">
+        <header class="flex items-center gap-2.5 py-2 pr-2 pl-4">
+            <span class="column-dot size-2.5 rounded-full" aria-hidden="true"></span>
+            <h3 class="column-title text-sm font-semibold"></h3>
+            <span class="column-count text-sm text-muted"></span>
+            <button type="button" class="add-note btn-icon ml-auto"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+        </header>
+        <ul class="note-list flex min-h-28 flex-1 flex-col gap-2.5 px-3 pt-1 pb-3 [scrollbar-width:thin] lg:overflow-y-auto"></ul>
+    </section>
+</template>
+
+<template id="noteTemplate">
+    <li class="note-card relative rounded-lg border border-line bg-card p-3 transition-colors select-none hover:border-muted">
+        <h4 class="text-sm font-medium">
+            <button type="button" class="note-open w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-lg">
+                <span class="note-title line-clamp-2 wrap-anywhere"></span>
+            </button>
+        </h4>
+        <p class="note-body mt-1.5 line-clamp-3 text-sm wrap-anywhere whitespace-pre-line text-muted"></p>
+        <div class="note-images mt-3 grid gap-1.5"></div>
+        <p class="note-date mt-2.5 text-xs text-muted"></p>
+    </li>
+</template>
+
+<template id="thumbTemplate">
+    <button type="button" class="thumb relative z-10 aspect-video cursor-zoom-in overflow-hidden rounded-md border border-line bg-canvas">
+        <img class="size-full object-cover object-top" alt="" loading="lazy" decoding="async" draggable="false">
+        <span class="thumb-more absolute inset-0 grid place-items-center bg-black/70 text-sm font-semibold text-white" hidden></span>
+    </button>
+</template>
+
+<template id="editorImageTemplate">
+    <li class="relative">
+        <button type="button" class="view-image block aspect-video w-full cursor-zoom-in overflow-hidden rounded-lg border border-line bg-canvas">
+            <img class="size-full object-cover object-top" alt="" draggable="false">
+        </button>
+        <button type="button" class="remove-image absolute top-1.5 right-1.5 grid size-8 cursor-pointer place-items-center rounded-full bg-black/75 text-white hover:bg-danger-solid">
+            <i class="bi bi-x-lg text-xs" aria-hidden="true"></i>
+        </button>
+    </li>
+</template>
+
+<template id="codeBlockTemplate">
+    <div class="code-block overflow-hidden rounded-lg border border-line bg-panel">
+        <div class="flex items-center justify-between gap-3 border-b border-line bg-card py-1 pr-1 pl-4">
+            <span class="code-language truncate font-mono text-xs text-muted"></span>
+            <button type="button" class="copy-code inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:bg-line hover:text-ink">
+                <i class="bi bi-clipboard" aria-hidden="true"></i> <span class="copy-label" aria-live="polite">Copy</span>
             </button>
         </div>
     </div>
-</div>
+</template>
 
-<!-- jQuery & Bootstrap JS -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-    $(document).ready(function() {
-        // 1. Paparkan tarikh hari ini
-        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-        const today = new Date().toLocaleDateString('en-US', options);
-        $('#currentDate').text(today);
-
-        // 2. Load task lama dari LocalStorage (jika ada)
-        loadTasks();
-
-        // 3. Fungsi Tambah Task
-        $('#todoForm').on('submit', function(e) {
-            e.preventDefault();
-            
-            let taskText = $('#taskInput').val().trim();
-            if(taskText === '') {
-                $('#taskInput').addClass('is-invalid');
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Empty Task',
-                    text: 'Please enter a task before adding.',
-                    confirmButtonColor: '#4f46e5'
-                });
-                return;
-            }
-
-            let tasks = getTasksFromStorage();
-            tasks.push({ text: taskText, done: false });
-            
-            saveTasksToStorage(tasks);
-            renderTasks(tasks);
-
-            $('#taskInput').removeClass('is-invalid');
-            $('#taskInput').val(''); // Clear input
-        });
-
-        // 4. Fungsi Toggle Checkbox (Tanda Selesai)
-        $(document).on('change', '.task-checkbox', function() {
-            let index = $(this).closest('li').data('index');
-            let tasks = getTasksFromStorage();
-            
-            tasks[index].done = $(this).is(':checked');
-            
-            saveTasksToStorage(tasks);
-            renderTasks(tasks);
-        });
-
-        // 5. Fungsi Padam Satu Task
-        $(document).on('click', '.delete-btn', function() {
-            let index = $(this).closest('li').data('index');
-            let tasks = getTasksFromStorage();
-            
-            tasks.splice(index, 1); // Buang task dari array
-            
-            saveTasksToStorage(tasks);
-            renderTasks(tasks);
-        });
-
-        // 6. Fungsi Reset / Padam Semua
-        $('#clearAllBtn').on('click', function() {
-            swal.fire({
-                title: 'Are you sure?',
-                text: "This will delete all your tasks for today!",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Yes, clear all!',
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    localStorage.removeItem('dailyTasks');
-                    renderTasks([]);
-                    Swal.fire(
-                        'Cleared!',
-                        'All your tasks have been deleted.',
-                        'success'
-                    );
-                }
-            });
-        });
-
-        // --- FUNGSI UTAMA (HELPER) ---
-        function getTasksFromStorage() {
-            let tasks = localStorage.getItem('dailyTasks');
-            return tasks ? JSON.parse(tasks) : [];
-        }
-
-        function saveTasksToStorage(tasks) {
-            localStorage.setItem('dailyTasks', JSON.stringify(tasks));
-        }
-
-        function loadTasks() {
-            let tasks = getTasksFromStorage();
-            renderTasks(tasks);
-        }
-
-        function renderTasks(tasks) {
-            let $taskList = $('#taskList');
-            $taskList.empty();
-
-            if(tasks.length === 0) {
-                $taskList.append('<li class="text-center text-muted py-3 list-unstyled">No tasks left. Enjoy your day! 😎</li>');
-                return;
-            }
-
-            tasks.forEach((task, index) => {
-                let checkedAttr = task.done ? 'checked' : '';
-                let textClass = task.done ? 'task-done' : '';
-
-                let listItem = `
-                    <li class="list-group-item d-flex justify-content-between align-items-center" data-index="${index}">
-                        <div class="form-check d-flex align-items-center m-0">
-                            <input class="form-check-input task-checkbox me-3" type="checkbox" ${checkedAttr} style="transform: scale(1.2); cursor:pointer;">
-                            <label class="form-check-label ${textClass}" style="cursor:pointer;">
-                                ${task.text}
-                            </label>
-                        </div>
-                        <button class="btn btn-sm btn-danger text-white delete-btn"><i class="bi bi-trash3"></i></button>
-                    </li>
-                `;
-                $taskList.append(listItem);
-            });
-        }
-    });
-</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/markdown.js"></script>
+<script src="assets/js/tasks.js"></script>
+<script src="assets/js/note-store.js"></script>
+<script src="assets/js/lightbox.js"></script>
+<script src="assets/js/note-editor.js"></script>
+<script src="assets/js/note-board.js"></script>
+<script src="assets/js/backup.js"></script>
 </body>
 </html>
