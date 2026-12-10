@@ -290,9 +290,15 @@
                 <span class="share-badge"><span data-share="gold">0.0%</span> of total</span>
             </div>
 
-            <fieldset>
-                <legend class="field-label">Today's price per gram</legend>
-                <div class="grid gap-3 @md:grid-cols-2 @2xl:max-w-2xl">
+            <div class="@2xl:max-w-2xl" role="group" aria-labelledby="goldPriceHeading">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="goldPriceHeading" class="text-sm font-medium">Today's price per gram</h3>
+                    <button type="button" id="fetchGoldPrice" class="btn btn-quiet px-3 py-1.5" data-url="api/gold-price.php">
+                        <i class="bi bi-arrow-repeat inline-block" aria-hidden="true"></i>
+                        <span>Get Public Gold price</span>
+                    </button>
+                </div>
+                <div class="grid gap-3 @md:grid-cols-2">
                     <div>
                         <label for="goldPrice999" class="mb-1 block text-xs text-muted">Gold 999 · 24K</label>
                         <div class="affix">
@@ -310,12 +316,16 @@
                         </div>
                     </div>
                 </div>
-                <p id="goldPriceHint" class="field-hint">Key in today's buy-back prices. Each item is valued at the price for its purity.</p>
+                <p id="goldPriceHint" class="field-hint">Key in today's price per gram or fetch Public Gold's selling price. Each item is valued at the price for its purity.</p>
+                <p id="goldPriceSource" class="mt-2 flex items-start gap-2 rounded-lg bg-canvas px-3 py-2 text-xs" hidden>
+                    <i class="bi bi-tag mt-px text-accent-soft" aria-hidden="true"></i>
+                    <span data-source-text></span>
+                </p>
                 <p id="goldPriceMissing" class="mt-2 flex items-center gap-2 rounded-lg bg-canvas px-3 py-2 text-xs" hidden>
                     <i class="bi bi-info-circle text-accent-soft" aria-hidden="true"></i>
                     <span data-missing-text></span>
                 </p>
-            </fieldset>
+            </div>
 
             <div class="flex flex-col gap-3">
                 <div class="list-head @2xl:grid @2xl:grid-cols-[10.5rem_minmax(0,1fr)_minmax(0,1fr)_10rem_2.25rem]" data-list-head="gold" aria-hidden="true">
@@ -463,6 +473,11 @@
     const formatAmount = (value) => amountFormat.format(value);
     const formatMoney = (value) => `RM ${formatAmount(value)}`;
     const formatGrams = (value) => `${gramsFormat.format(value)} g`;
+    const dateFormat = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+    const formatDate = (isoDate) => {
+        const date = new Date(`${isoDate}T00:00:00`);
+        return Number.isNaN(date.getTime()) ? isoDate : dateFormat.format(date);
+    };
     const formatShare = (part, total) => `${total > 0 ? (part / total * 100).toFixed(1) : '0.0'}%`;
     const formatInput = (value, format) => {
         if (value <= 0) {
@@ -525,9 +540,17 @@
         kwsp: 0,
         goldPrice999: 0,
         goldPrice916: 0,
+        goldPriceFetched: null,
         cash: [{ id: createId(), label: 'Emergency fund', amount: 0 }],
         gold: [LISTS.gold.create()],
     });
+
+    const normalizeFetched = (fetched) => {
+        const isText = (value) => typeof value === 'string' && value.length > 0;
+        return isText(fetched?.date) && isText(fetched?.source)
+            ? { date: fetched.date.slice(0, 10), source: fetched.source.slice(0, 120) }
+            : null;
+    };
 
     const normalizeKwsp = (kwsp) => {
         if (kwsp && typeof kwsp === 'object') {
@@ -547,6 +570,7 @@
             kwsp: normalizeKwsp(data?.kwsp),
             goldPrice999: toNumber(data?.goldPrice999 ?? data?.goldPrice),
             goldPrice916: toNumber(data?.goldPrice916),
+            goldPriceFetched: normalizeFetched(data?.goldPriceFetched),
             cash: rows('cash'),
             gold: rows('gold'),
         };
@@ -703,6 +727,12 @@
             && state.gold.some((row) => row.grams > 0 && GOLD_TYPES[row.type].purity === purity));
         $('#goldPriceMissing').prop('hidden', missing.length === 0);
         $('[data-missing-text]').text(`Add today's ${missing.join(' and ')} price to value your gold.`);
+
+        const fetched = state.goldPriceFetched;
+        $('#goldPriceSource').prop('hidden', !fetched);
+        if (fetched) {
+            $('[data-source-text]').text(`${fetched.source}, updated ${formatDate(fetched.date)}.`);
+        }
     };
 
     const renderSummary = () => {
@@ -773,11 +803,11 @@
         return parseNumber(clean);
     };
 
-    const toast = async (title, undo = null) => {
+    const toast = async (title, { icon = 'success', undo = null } = {}) => {
         const { isConfirmed } = await Swal.fire({
             toast: true,
             position: 'top-end',
-            icon: 'success',
+            icon,
             titleText: title,
             timer: 5000,
             timerProgressBar: true,
@@ -830,6 +860,9 @@
 
     $('[data-money]').on('input', function () {
         state[this.dataset.money] = readNumberInput(this);
+        if (this.dataset.money.startsWith('goldPrice')) {
+            state.goldPriceFetched = null;
+        }
         renderSummary();
         queueSave();
     });
@@ -863,11 +896,13 @@
         saveNow();
 
         if (LISTS[key].isFilled(row)) {
-            toast(LISTS[key].removedTitle(row), () => {
-                state[key].splice(Math.min(index, state[key].length), 0, row);
-                renderList(key);
-                renderSummary();
-                saveNow();
+            toast(LISTS[key].removedTitle(row), {
+                undo: () => {
+                    state[key].splice(Math.min(index, state[key].length), 0, row);
+                    renderList(key);
+                    renderSummary();
+                    saveNow();
+                },
             });
         }
     });
@@ -893,6 +928,52 @@
         renderAll();
         saveNow();
         toast('All values cleared');
+    });
+
+    const $fetchGoldPrice = $('#fetchGoldPrice');
+
+    const toggleLoader = (show) => {
+        $fetchGoldPrice.prop('disabled', show).attr('aria-busy', String(show));
+        $fetchGoldPrice.find('i').toggleClass('animate-spin', show);
+        $fetchGoldPrice.find('span').text(show ? 'Fetching…' : 'Get Public Gold price');
+    };
+
+    const applyGoldPrices = ({ price999, price916, effectiveDate, source }) => {
+        state.goldPrice999 = toNumber(price999);
+        state.goldPrice916 = toNumber(price916);
+        state.goldPriceFetched = normalizeFetched({ date: effectiveDate, source });
+        $('#goldPrice999').val(formatInput(state.goldPrice999, 'money'));
+        $('#goldPrice916').val(formatInput(state.goldPrice916, 'money'));
+        renderSummary();
+        saveNow();
+    };
+
+    $fetchGoldPrice.on('click', function () {
+        if (window.location.protocol === 'file:') {
+            toast('Open this page through Laragon (http://localhost) to fetch prices.', { icon: 'info' });
+            return;
+        }
+
+        $.ajax({
+            url: this.dataset.url,
+            type: 'GET',
+            dataType: 'json',
+            beforeSend: () => toggleLoader(true),
+            success: (res) => {
+                if (!(toNumber(res?.price999) > 0 && toNumber(res?.price916) > 0)) {
+                    toast("Couldn't read today's price. Please key it in manually.", { icon: 'error' });
+                    return;
+                }
+                applyGoldPrices(res);
+                toast(`Gold prices updated for ${formatDate(res.effectiveDate)}`);
+            },
+            error: (xhr) => {
+                const message = xhr.responseJSON?.message
+                    ?? "Could not get today's gold price. Check your connection and try again.";
+                toast(message, { icon: 'error' });
+            },
+            complete: () => toggleLoader(false),
+        });
     });
 
     $('#allocationHit')
