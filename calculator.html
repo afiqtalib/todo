@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asset Calculator</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💰</text></svg>">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <style>
+        html { background: #ECF1F8; color-scheme: light; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+            --color-canvas: #ECF1F8;
+            --color-card: #FFFFFF;
+            --color-field: #F7F9FC;
+            --color-line: #DCE4EF;
+            --color-line-strong: #C3CFE0;
+            --color-ink: #0F172A;
+            --color-muted: #5B6B82;
+            --color-accent: #3B82F6;
+            --color-accent-soft: #5880C1;
+            --color-danger: #C2333A;
+            --color-danger-hover: #A82A30;
+            --color-gain: #166534;
+            --color-loss: #B42318;
+            --color-asb: #3B82F6;
+            --color-kwsp: #1848A6;
+            --color-cash: #76BDEE;
+            --color-gold: #B7860B;
+        }
+
+        @layer base {
+            :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+        }
+
+        @layer components {
+            .btn {
+                @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-transparent px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+            }
+            .btn-quiet { @apply border-line bg-card text-ink not-disabled:hover:border-line-strong not-disabled:hover:bg-canvas; }
+            .btn-danger { @apply bg-danger text-white not-disabled:hover:bg-danger-hover; }
+            .btn-dashed { @apply w-full border-dashed border-line-strong py-2.5 text-muted not-disabled:hover:border-accent not-disabled:hover:text-ink; }
+            .btn-icon {
+                @apply inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink;
+            }
+            .card { @apply flex flex-col gap-5 rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-6; }
+            .card-icon { @apply grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-lg text-accent-soft; }
+            .card-footer { @apply mt-auto border-t border-line pt-4; }
+            .card-stat { @apply flex items-baseline justify-between gap-3; }
+            .share-badge { @apply shrink-0 rounded-full bg-canvas px-2.5 py-1 text-xs font-medium text-muted; }
+            .dot { @apply inline-block size-2.5 shrink-0 rounded-full; }
+            .legend-item {
+                @apply flex items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 transition-colors hover:border-line-strong sm:block sm:p-4;
+            }
+            .legend-figures { @apply text-right sm:mt-1.5 sm:text-left; }
+            .field {
+                @apply w-full min-w-0 rounded-xl border border-line bg-field px-3.5 py-2.5 text-base text-ink tabular-nums transition placeholder:text-muted/60 hover:border-line-strong focus:border-accent focus:bg-card focus:ring-4 focus:ring-accent/15 focus:outline-none;
+            }
+            .field-label { @apply mb-1.5 block text-sm font-medium; }
+            .field-hint { @apply mt-1.5 text-xs text-muted; }
+            .affix { @apply relative; }
+            .affix > span { @apply pointer-events-none absolute inset-y-0 grid place-items-center text-sm font-medium text-muted; }
+            .affix > .prefix { @apply left-0 pl-3.5; }
+            .affix > .suffix { @apply right-0 pr-3.5; }
+            .affix:has(> .prefix) > input { @apply pl-12; }
+            .affix:has(> .suffix) > input { @apply pr-10; }
+            .list-head { @apply hidden gap-3 text-xs font-medium text-muted; }
+            .list-row {
+                @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line pb-3 last:border-0 last:pb-0;
+            }
+            .stat-label { @apply text-xs text-muted; }
+            .stat-value { @apply mt-0.5 font-semibold tabular-nums; }
+        }
+
+        select.field {
+            appearance: none;
+            cursor: pointer;
+            padding-right: 2.25rem;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%235B6B82' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+            background-position: right .75rem center;
+            background-repeat: no-repeat;
+            background-size: 1rem;
+        }
+        [data-trend="up"] { color: var(--color-gain); }
+        [data-trend="down"] { color: var(--color-loss); }
+        [data-trend="flat"] { color: var(--color-muted); }
+        .allocation.is-empty { background: var(--color-canvas); }
+        .segment { min-width: 0; flex: 0 1 0%; transition: flex-basis .45s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
+        #allocation[data-focus] .segment { opacity: .3; }
+        #allocation[data-focus="asb"] [data-segment="asb"],
+        #allocation[data-focus="kwsp"] [data-segment="kwsp"],
+        #allocation[data-focus="cash"] [data-segment="cash"],
+        #allocation[data-focus="gold"] [data-segment="gold"] { opacity: 1; }
+        #dock { transition: opacity .2s, translate .2s; }
+        #dock:not(.is-visible) { opacity: 0; translate: -50% 1rem; pointer-events: none; }
+        body .swal2-popup:not(.swal2-toast) { border-radius: 1rem; }
+        body .swal2-popup:not(.swal2-toast) .swal2-title { font-size: 1.25rem; }
+        body .swal2-popup:not(.swal2-toast) .swal2-html-container { font-size: .9rem; color: var(--color-muted); }
+        @media (prefers-reduced-motion: reduce) {
+            .segment, #dock { transition: none; }
+        }
+    </style>
+</head>
+<body class="bg-canvas font-sans text-ink antialiased">
+
+<main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-6 pb-28 sm:px-6 sm:pt-10">
+
+    <header class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+            <span class="grid size-12 place-items-center rounded-2xl bg-accent text-xl text-white shadow-sm" aria-hidden="true">
+                <i class="bi bi-calculator"></i>
+            </span>
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Asset Calculator</h1>
+                <p class="text-sm text-muted">Your ASB, KWSP, cash and gold in one view.</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <p id="saveStatus" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-xs text-muted" role="status">
+                <i class="bi bi-check2-circle text-accent-soft" aria-hidden="true"></i>
+                <span>Saved in this browser</span>
+            </p>
+            <button type="button" id="resetAll" class="btn btn-quiet">
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                Reset
+            </button>
+        </div>
+    </header>
+
+    <section id="hero" class="card gap-6" aria-labelledby="totalHeading">
+        <div>
+            <h2 id="totalHeading" class="text-sm font-medium text-muted">Total assets</h2>
+            <p class="mt-2 flex flex-wrap items-baseline font-semibold tracking-tight">
+                <span class="mr-2 text-2xl text-muted sm:text-3xl">RM</span>
+                <span id="totalWhole" class="text-[clamp(2.25rem,10vw,3.75rem)] leading-none">0</span>
+                <span id="totalCents" class="text-2xl text-muted sm:text-3xl">.00</span>
+            </p>
+            <p id="heroCaption" class="mt-3 text-sm text-muted"></p>
+        </div>
+
+        <div id="allocationHit" class="-my-3 py-3">
+            <div id="allocation" class="allocation is-empty flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="No assets entered yet">
+                <span class="segment bg-asb" data-segment="asb" hidden></span>
+                <span class="segment bg-kwsp" data-segment="kwsp" hidden></span>
+                <span class="segment bg-cash" data-segment="cash" hidden></span>
+                <span class="segment bg-gold" data-segment="gold" hidden></span>
+            </div>
+        </div>
+
+        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <li class="legend-item" data-legend="asb">
+                <p class="flex items-center gap-2 text-sm text-muted"><span class="dot bg-asb"></span>ASB</p>
+                <div class="legend-figures">
+                    <p class="font-semibold sm:text-lg" data-amount="asb">RM 0.00</p>
+                    <p class="text-xs text-muted sm:text-sm"><span data-share="asb">0.0%</span> of total</p>
+                </div>
+            </li>
+            <li class="legend-item" data-legend="kwsp">
+                <p class="flex items-center gap-2 text-sm text-muted"><span class="dot bg-kwsp"></span>KWSP</p>
+                <div class="legend-figures">
+                    <p class="font-semibold sm:text-lg" data-amount="kwsp">RM 0.00</p>
+                    <p class="text-xs text-muted sm:text-sm"><span data-share="kwsp">0.0%</span> of total</p>
+                </div>
+            </li>
+            <li class="legend-item" data-legend="cash">
+                <p class="flex items-center gap-2 text-sm text-muted"><span class="dot bg-cash"></span>Cash reserved</p>
+                <div class="legend-figures">
+                    <p class="font-semibold sm:text-lg" data-amount="cash">RM 0.00</p>
+                    <p class="text-xs text-muted sm:text-sm"><span data-share="cash">0.0%</span> of total</p>
+                </div>
+            </li>
+            <li class="legend-item" data-legend="gold">
+                <p class="flex items-center gap-2 text-sm text-muted"><span class="dot bg-gold"></span>Gold</p>
+                <div class="legend-figures">
+                    <p class="font-semibold sm:text-lg" data-amount="gold">RM 0.00</p>
+                    <p class="text-xs text-muted sm:text-sm"><span data-share="gold">0.0%</span> of total</p>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <div class="grid items-stretch gap-6 lg:grid-cols-2">
+
+        <div class="flex flex-col gap-6">
+            <section class="card flex-1" aria-labelledby="asbHeading">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="card-icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
+                        <div>
+                            <h2 id="asbHeading" class="flex items-center gap-2 font-semibold"><span class="dot bg-asb"></span>ASB</h2>
+                            <p class="text-sm text-muted">Amanah Saham Bumiputera</p>
+                        </div>
+                    </div>
+                    <span class="share-badge"><span data-share="asb">0.0%</span> of total</span>
+                </div>
+
+                <div>
+                    <label for="asbBalance" class="field-label">Current balance</label>
+                    <div class="affix">
+                        <span class="prefix">RM</span>
+                        <input id="asbBalance" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-money="asb" data-format="money" aria-describedby="asbHint">
+                    </div>
+                    <p id="asbHint" class="field-hint">Use the balance shown in your myASNB app.</p>
+                </div>
+
+                <div class="card-footer card-stat">
+                    <span class="text-sm text-muted">Subtotal</span>
+                    <span class="font-semibold tabular-nums" data-amount="asb">RM 0.00</span>
+                </div>
+            </section>
+
+            <section class="card flex-1" aria-labelledby="kwspHeading">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="card-icon" aria-hidden="true"><i class="bi bi-bank"></i></span>
+                        <div>
+                            <h2 id="kwspHeading" class="flex items-center gap-2 font-semibold"><span class="dot bg-kwsp"></span>KWSP</h2>
+                            <p class="text-sm text-muted">Kumpulan Wang Simpanan Pekerja</p>
+                        </div>
+                    </div>
+                    <span class="share-badge"><span data-share="kwsp">0.0%</span> of total</span>
+                </div>
+
+                <div>
+                    <label for="kwspBalance" class="field-label">Total balance</label>
+                    <div class="affix">
+                        <span class="prefix">RM</span>
+                        <input id="kwspBalance" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-money="kwsp" data-format="money" aria-describedby="kwspHint">
+                    </div>
+                    <p id="kwspHint" class="field-hint">Use the total savings shown in your KWSP i-Akaun app.</p>
+                </div>
+
+                <div class="card-footer card-stat">
+                    <span class="text-sm text-muted">Subtotal</span>
+                    <span class="font-semibold tabular-nums" data-amount="kwsp">RM 0.00</span>
+                </div>
+            </section>
+        </div>
+
+        <section class="card" aria-labelledby="cashHeading">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="card-icon" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
+                    <div>
+                        <h2 id="cashHeading" class="flex items-center gap-2 font-semibold"><span class="dot bg-cash"></span>Cash reserved</h2>
+                        <p class="text-sm text-muted">Savings and emergency funds</p>
+                    </div>
+                </div>
+                <span class="share-badge"><span data-share="cash">0.0%</span> of total</span>
+            </div>
+
+            <div class="@container flex flex-col gap-3">
+                <div class="list-head @sm:grid @sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem]" data-list-head="cash" aria-hidden="true">
+                    <span>Name</span>
+                    <span>Amount</span>
+                </div>
+                <ul class="flex flex-col gap-3 @sm:-mt-1 @sm:gap-2" data-list="cash"></ul>
+                <p class="rounded-xl border border-dashed border-line px-3 py-5 text-center text-sm text-muted" data-list-empty="cash" hidden>
+                    No cash added yet.
+                </p>
+                <button type="button" class="btn btn-dashed" data-add="cash">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    Add cash source
+                </button>
+            </div>
+
+            <div class="card-footer card-stat">
+                <span class="text-sm text-muted">Subtotal</span>
+                <span class="font-semibold tabular-nums" data-amount="cash">RM 0.00</span>
+            </div>
+        </section>
+
+        <section class="card @container lg:col-span-2" aria-labelledby="goldHeading">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="card-icon" aria-hidden="true"><i class="bi bi-coin"></i></span>
+                    <div>
+                        <h2 id="goldHeading" class="flex items-center gap-2 font-semibold"><span class="dot bg-gold"></span>Gold</h2>
+                        <p class="text-sm text-muted">Valued at today's 999 and 916 prices</p>
+                    </div>
+                </div>
+                <span class="share-badge"><span data-share="gold">0.0%</span> of total</span>
+            </div>
+
+            <fieldset>
+                <legend class="field-label">Today's price per gram</legend>
+                <div class="grid gap-3 @md:grid-cols-2 @2xl:max-w-2xl">
+                    <div>
+                        <label for="goldPrice999" class="mb-1 block text-xs text-muted">Gold 999 · 24K</label>
+                        <div class="affix">
+                            <span class="prefix">RM</span>
+                            <input id="goldPrice999" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-money="goldPrice999" data-format="money" aria-describedby="goldPriceHint goldPriceMissing">
+                            <span class="suffix">/g</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="goldPrice916" class="mb-1 block text-xs text-muted">Gold 916 · 22K</label>
+                        <div class="affix">
+                            <span class="prefix">RM</span>
+                            <input id="goldPrice916" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-money="goldPrice916" data-format="money" aria-describedby="goldPriceHint goldPriceMissing">
+                            <span class="suffix">/g</span>
+                        </div>
+                    </div>
+                </div>
+                <p id="goldPriceHint" class="field-hint">Key in today's buy-back prices. Each item is valued at the price for its purity.</p>
+                <p id="goldPriceMissing" class="mt-2 flex items-center gap-2 rounded-lg bg-canvas px-3 py-2 text-xs" hidden>
+                    <i class="bi bi-info-circle text-accent-soft" aria-hidden="true"></i>
+                    <span data-missing-text></span>
+                </p>
+            </fieldset>
+
+            <div class="flex flex-col gap-3">
+                <div class="list-head @2xl:grid @2xl:grid-cols-[10.5rem_minmax(0,1fr)_minmax(0,1fr)_10rem_2.25rem]" data-list-head="gold" aria-hidden="true">
+                    <span>Type</span>
+                    <span>Weight</span>
+                    <span>Bought at (per gram)</span>
+                    <span class="text-right">Value now</span>
+                </div>
+                <ul class="flex flex-col gap-3 @2xl:-mt-1 @2xl:gap-2" data-list="gold"></ul>
+                <p class="rounded-xl border border-dashed border-line px-3 py-5 text-center text-sm text-muted" data-list-empty="gold" hidden>
+                    No gold added yet.
+                </p>
+                <button type="button" class="btn btn-dashed" data-add="gold">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    Add gold
+                </button>
+            </div>
+
+            <div class="card-footer grid grid-cols-2 gap-4 @2xl:grid-cols-4">
+                <div>
+                    <p class="stat-label">Total weight</p>
+                    <p class="stat-value" data-gold-grams>0 g</p>
+                </div>
+                <div>
+                    <p class="stat-label">Total paid</p>
+                    <p class="stat-value" data-gold-cost>—</p>
+                </div>
+                <div>
+                    <p class="stat-label">Value now</p>
+                    <p class="stat-value" data-amount="gold">RM 0.00</p>
+                </div>
+                <div>
+                    <p class="stat-label">Gain / loss</p>
+                    <p class="stat-value" data-gold-gain><i aria-hidden="true"></i> <span data-gain-text>—</span></p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <p class="flex items-center justify-center gap-2 text-center text-xs text-muted">
+        <i class="bi bi-lock" aria-hidden="true"></i>
+        Your figures stay in this browser. Nothing is sent to a server.
+    </p>
+</main>
+
+<div id="dock" class="fixed bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4 rounded-full border border-line bg-card py-2 pr-2 pl-5 shadow-lg" aria-hidden="true" inert>
+    <div class="flex flex-col">
+        <span class="text-xs text-muted">Total assets</span>
+        <span id="dockTotal" class="text-sm font-semibold whitespace-nowrap">RM 0.00</span>
+    </div>
+    <div class="allocation is-empty flex h-1.5 w-20 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+        <span class="segment bg-asb" data-segment="asb" hidden></span>
+        <span class="segment bg-kwsp" data-segment="kwsp" hidden></span>
+        <span class="segment bg-cash" data-segment="cash" hidden></span>
+        <span class="segment bg-gold" data-segment="gold" hidden></span>
+    </div>
+    <button type="button" id="dockTop" class="btn-icon rounded-full" aria-label="Back to summary">
+        <i class="bi bi-arrow-up" aria-hidden="true"></i>
+    </button>
+</div>
+
+<div id="tip" class="pointer-events-none fixed z-20 -translate-x-1/2 -translate-y-full rounded-lg bg-ink px-3 py-2 text-xs text-white shadow-lg" role="tooltip" hidden>
+    <p class="flex items-center gap-2 font-medium"><span class="dot" data-tip="dot"></span><span data-tip="name"></span></p>
+    <p class="mt-0.5 tabular-nums"><span data-tip="amount"></span> · <span data-tip="share"></span></p>
+</div>
+
+<template id="cashRowTemplate">
+    <li class="list-row @sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] @sm:border-0 @sm:pb-0" data-id="">
+        <input type="text" maxlength="40" autocomplete="off" class="field col-start-1 row-start-1" placeholder="e.g. Emergency fund" aria-label="Fund name" data-field="label">
+        <div class="affix col-span-2 row-start-2 @sm:col-span-1 @sm:col-start-2 @sm:row-start-1">
+            <span class="prefix">RM</span>
+            <input type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-field="amount" data-format="money">
+        </div>
+        <button type="button" class="btn-icon col-start-2 row-start-1 justify-self-end @sm:col-start-3" data-action="remove">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </li>
+</template>
+
+<template id="goldRowTemplate">
+    <li class="list-row grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @2xl:grid-cols-[10.5rem_minmax(0,1fr)_minmax(0,1fr)_10rem_2.25rem] @2xl:border-0 @2xl:pb-0" data-id="">
+        <select class="field col-span-2 col-start-1 row-start-1 @2xl:col-span-1" data-field="type">
+            <option value="dinar">Dinar 999</option>
+            <option value="bar">Gold bar 999</option>
+            <option value="gold916">Gold 916</option>
+        </select>
+        <div class="col-start-1 row-start-2 @2xl:col-start-2 @2xl:row-start-1">
+            <span class="mb-1 block text-xs text-muted @2xl:hidden" aria-hidden="true">Weight</span>
+            <div class="affix">
+                <input type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0" data-field="grams" data-format="grams">
+                <span class="suffix">g</span>
+            </div>
+        </div>
+        <div class="col-span-2 col-start-2 row-start-2 @2xl:col-span-1 @2xl:col-start-3 @2xl:row-start-1">
+            <span class="mb-1 block text-xs text-muted @2xl:hidden" aria-hidden="true">Bought at</span>
+            <div class="affix">
+                <span class="prefix">RM</span>
+                <input type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-field="buyPrice" data-format="money">
+                <span class="suffix">/g</span>
+            </div>
+        </div>
+        <div class="col-span-3 row-start-3 flex items-center justify-between gap-3 rounded-lg bg-canvas px-3 py-2 @2xl:col-span-1 @2xl:col-start-4 @2xl:row-start-1 @2xl:block @2xl:bg-transparent @2xl:p-0 @2xl:text-right">
+            <span class="text-xs text-muted @2xl:hidden">Value now</span>
+            <div class="text-right">
+                <p class="text-sm font-semibold tabular-nums" data-row-value>RM 0.00</p>
+                <p class="flex items-center justify-end gap-1 text-xs tabular-nums" data-row-gain hidden><i aria-hidden="true"></i><span data-gain-text></span></p>
+            </div>
+        </div>
+        <button type="button" class="btn-icon col-start-3 row-start-1 justify-self-end @2xl:col-start-5" data-action="remove">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </li>
+</template>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+<script>
+(($) => {
+    const STORAGE_KEY = 'asset-calculator';
+    const MAX_NUMBER = 1e12;
+    const MAX_ROWS = 20;
+    const SERIES = [
+        { key: 'asb', name: 'ASB', color: 'var(--color-asb)' },
+        { key: 'kwsp', name: 'KWSP', color: 'var(--color-kwsp)' },
+        { key: 'cash', name: 'Cash reserved', color: 'var(--color-cash)' },
+        { key: 'gold', name: 'Gold', color: 'var(--color-gold)' },
+    ];
+    const GOLD_TYPES = {
+        dinar: { label: 'Dinar 999', purity: '999' },
+        bar: { label: 'Gold bar 999', purity: '999' },
+        gold916: { label: 'Gold 916', purity: '916' },
+    };
+    const GOLD_PURITIES = ['999', '916'];
+    const goldPriceKey = (purity) => `goldPrice${purity}`;
+    const TREND = {
+        up: { sign: '+', icon: 'bi bi-arrow-up-right' },
+        down: { sign: '−', icon: 'bi bi-arrow-down-right' },
+        flat: { sign: '', icon: 'bi bi-dash' },
+    };
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const canHover = window.matchMedia('(hover: hover)');
+
+    const amountFormat = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const gramsFormat = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 3 });
+    const formatAmount = (value) => amountFormat.format(value);
+    const formatMoney = (value) => `RM ${formatAmount(value)}`;
+    const formatGrams = (value) => `${gramsFormat.format(value)} g`;
+    const formatShare = (part, total) => `${total > 0 ? (part / total * 100).toFixed(1) : '0.0'}%`;
+    const formatInput = (value, format) => {
+        if (value <= 0) {
+            return '';
+        }
+        return format === 'grams' ? gramsFormat.format(value) : formatAmount(value);
+    };
+    const toNumber = (value) => {
+        const number = Number(value);
+        return Number.isFinite(number) && number > 0 ? Math.min(number, MAX_NUMBER) : 0;
+    };
+    const parseNumber = (text) => {
+        const [whole = '', ...fraction] = String(text).replace(/[^\d.]/g, '').split('.');
+        return toNumber(`${whole}.${fraction.join('')}`);
+    };
+    const createId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    const rowId = (row) => String(row?.id || createId());
+
+    const LISTS = {
+        cash: {
+            focus: 'label',
+            create: () => ({ id: createId(), label: '', amount: 0 }),
+            normalize: (row) => ({
+                id: rowId(row),
+                label: String(row?.label ?? '').slice(0, 40),
+                amount: toNumber(row?.amount),
+            }),
+            labels: (row) => {
+                const name = row.label.trim() || 'this fund';
+                return { amount: `Amount for ${name}`, remove: `Remove ${name}` };
+            },
+            isFilled: (row) => row.amount > 0 || row.label.trim() !== '',
+            removedTitle: (row) => `${row.label.trim() || 'Cash source'} removed`,
+        },
+        gold: {
+            focus: 'grams',
+            create: () => ({ id: createId(), type: 'bar', grams: 0, buyPrice: 0 }),
+            normalize: (row) => ({
+                id: rowId(row),
+                type: Object.hasOwn(GOLD_TYPES, row?.type) ? row.type : 'bar',
+                grams: toNumber(row?.grams),
+                buyPrice: toNumber(row?.buyPrice),
+            }),
+            labels: (row, index) => {
+                const name = `${GOLD_TYPES[row.type].label}, item ${index + 1}`;
+                return {
+                    type: `Type of gold item ${index + 1}`,
+                    grams: `Weight in grams for ${name}`,
+                    buyPrice: `Price per gram paid for ${name}`,
+                    remove: `Remove ${name}`,
+                };
+            },
+            isFilled: (row) => row.grams > 0 || row.buyPrice > 0,
+            removedTitle: (row) => `${GOLD_TYPES[row.type].label} removed`,
+        },
+    };
+
+    const defaults = () => ({
+        asb: 0,
+        kwsp: 0,
+        goldPrice999: 0,
+        goldPrice916: 0,
+        cash: [{ id: createId(), label: 'Emergency fund', amount: 0 }],
+        gold: [LISTS.gold.create()],
+    });
+
+    const normalizeKwsp = (kwsp) => {
+        if (kwsp && typeof kwsp === 'object') {
+            return toNumber(Object.values(kwsp).reduce((sum, value) => sum + toNumber(value), 0));
+        }
+        return toNumber(kwsp);
+    };
+
+    const normalize = (data) => {
+        const fallback = defaults();
+        const rows = (key) => (Array.isArray(data?.[key])
+            ? data[key].slice(0, MAX_ROWS).map((row) => LISTS[key].normalize(row))
+            : fallback[key]);
+
+        return {
+            asb: toNumber(data?.asb),
+            kwsp: normalizeKwsp(data?.kwsp),
+            goldPrice999: toNumber(data?.goldPrice999 ?? data?.goldPrice),
+            goldPrice916: toNumber(data?.goldPrice916),
+            cash: rows('cash'),
+            gold: rows('gold'),
+        };
+    };
+
+    let state = defaults();
+    let saveTimer = null;
+
+    const $status = $('#saveStatus');
+    const $allocation = $('#allocation');
+    const $tip = $('#tip');
+    const $dock = $('#dock');
+    const totalWhole = document.getElementById('totalWhole');
+    const totalCents = document.getElementById('totalCents');
+    const dockTotal = document.getElementById('dockTotal');
+
+    const listKeyOf = (element) => $(element).closest('[data-list]').attr('data-list');
+    const findRow = (key, element) => {
+        const id = $(element).closest('[data-id]').attr('data-id');
+        return state[key].find((row) => row.id === id) ?? null;
+    };
+
+    const goldPriceFor = (row) => state[goldPriceKey(GOLD_TYPES[row.type].purity)];
+
+    const goldFigures = (row) => {
+        const price = goldPriceFor(row);
+        const value = row.grams * price;
+        const cost = row.grams * row.buyPrice;
+        return { value, cost, comparable: price > 0 && cost > 0 };
+    };
+
+    const totals = () => {
+        const cash = state.cash.reduce((sum, row) => sum + row.amount, 0);
+        const gold = { grams: 0, value: 0, cost: 0, gain: 0, gainBase: 0 };
+
+        state.gold.forEach((row) => {
+            const figures = goldFigures(row);
+            gold.grams += row.grams;
+            gold.value += figures.value;
+            gold.cost += figures.cost;
+            if (figures.comparable) {
+                gold.gain += figures.value - figures.cost;
+                gold.gainBase += figures.cost;
+            }
+        });
+
+        return {
+            asb: state.asb,
+            kwsp: state.kwsp,
+            cash,
+            gold: gold.value,
+            goldDetail: gold,
+            total: state.asb + state.kwsp + cash + gold.value,
+        };
+    };
+
+    const setStatus = (saved) => {
+        $status.toggleClass('text-danger', !saved).toggleClass('text-muted', saved);
+        $status.find('i').attr('class', saved ? 'bi bi-check2-circle text-accent-soft' : 'bi bi-exclamation-circle');
+        $status.find('span').text(saved ? 'Saved in this browser' : 'Could not save in this browser');
+    };
+
+    const saveNow = () => {
+        clearTimeout(saveTimer);
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            setStatus(true);
+        } catch (error) {
+            console.error(error);
+            setStatus(false);
+        }
+    };
+
+    const queueSave = () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveNow, 250);
+    };
+
+    const loadState = () => {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                state = normalize(JSON.parse(raw));
+            }
+        } catch (error) {
+            console.error(error);
+            setStatus(false);
+        }
+    };
+
+    let shownTotal = 0;
+    let tweenFrame = 0;
+
+    const paintTotal = (value) => {
+        shownTotal = value;
+        const [whole, cents] = formatAmount(value).split('.');
+        totalWhole.textContent = whole;
+        totalCents.textContent = `.${cents}`;
+        dockTotal.textContent = formatMoney(value);
+    };
+
+    const tweenTotal = (target) => {
+        cancelAnimationFrame(tweenFrame);
+        if (reduceMotion.matches) {
+            paintTotal(target);
+            return;
+        }
+        const from = shownTotal;
+        let startedAt = null;
+        const step = (now) => {
+            startedAt ??= now;
+            const progress = Math.min(1, (now - startedAt) / 450);
+            paintTotal(progress < 1 ? from + (target - from) * (1 - (1 - progress) ** 3) : target);
+            if (progress < 1) {
+                tweenFrame = requestAnimationFrame(step);
+            }
+        };
+        tweenFrame = requestAnimationFrame(step);
+    };
+
+    const renderGain = ($target, gain, cost) => {
+        if (!(cost > 0)) {
+            $target.removeAttr('data-trend').find('i').attr('class', '');
+            $target.find('[data-gain-text]').text('—');
+            return false;
+        }
+        const trend = Math.abs(gain) < 0.005 ? 'flat' : (gain > 0 ? 'up' : 'down');
+        const { sign, icon } = TREND[trend];
+        const percent = Math.abs((gain / cost) * 100).toFixed(1);
+        $target.attr('data-trend', trend).find('i').attr('class', icon);
+        $target.find('[data-gain-text]').text(`${sign}${formatMoney(Math.abs(gain))} (${sign}${percent}%)`);
+        return true;
+    };
+
+    const renderGold = (sums) => {
+        $('[data-list="gold"] [data-id]').each((_, element) => {
+            const row = state.gold.find((item) => item.id === element.dataset.id);
+            if (!row) {
+                return;
+            }
+            const $row = $(element);
+            const { value, cost, comparable } = goldFigures(row);
+            const $gain = $row.find('[data-row-gain]');
+            $row.find('[data-row-value]').text(formatMoney(value));
+            $gain.prop('hidden', !renderGain($gain, value - cost, comparable ? cost : 0));
+        });
+
+        const { grams, cost, gain, gainBase } = sums.goldDetail;
+        $('[data-gold-grams]').text(formatGrams(grams));
+        $('[data-gold-cost]').text(cost > 0 ? formatMoney(cost) : '—');
+        renderGain($('[data-gold-gain]'), gain, gainBase);
+
+        const missing = GOLD_PURITIES.filter((purity) => state[goldPriceKey(purity)] === 0
+            && state.gold.some((row) => row.grams > 0 && GOLD_TYPES[row.type].purity === purity));
+        $('#goldPriceMissing').prop('hidden', missing.length === 0);
+        $('[data-missing-text]').text(`Add today's ${missing.join(' and ')} price to value your gold.`);
+    };
+
+    const renderSummary = () => {
+        const sums = totals();
+        const hasData = sums.total > 0;
+
+        SERIES.forEach(({ key }) => {
+            const value = sums[key];
+            $(`[data-segment="${key}"]`)
+                .prop('hidden', value <= 0)
+                .css('flex-basis', hasData ? `${(value / sums.total) * 100}%` : '0%');
+            $(`[data-amount="${key}"]`).text(formatMoney(value));
+            $(`[data-share="${key}"]`).text(formatShare(value, sums.total));
+        });
+
+        $('.allocation').toggleClass('is-empty', !hasData);
+        $allocation.attr('aria-label', hasData
+            ? SERIES.map(({ key, name }) => `${name} ${formatMoney(sums[key])}, ${formatShare(sums[key], sums.total)}`).join('; ')
+            : 'No assets entered yet');
+        $('#heroCaption').text(hasData
+            ? `Updates as you type. ${canHover.matches ? 'Hover' : 'Tap'} the bar to see each part.`
+            : 'Enter your balances below and the chart updates as you type.');
+
+        renderGold(sums);
+        tweenTotal(sums.total);
+    };
+
+    const labelRow = ($row, key, row, index) => {
+        Object.entries(LISTS[key].labels(row, index)).forEach(([field, text]) => {
+            const selector = field === 'remove' ? '[data-action="remove"]' : `[data-field="${field}"]`;
+            $row.find(selector).attr('aria-label', text);
+        });
+    };
+
+    const renderList = (key) => {
+        const template = document.getElementById(`${key}RowTemplate`).content.firstElementChild;
+        const $list = $(`[data-list="${key}"]`).empty();
+
+        state[key].forEach((row, index) => {
+            const $row = $(template.cloneNode(true)).attr('data-id', row.id);
+            $row.find('[data-field]').each((_, input) => {
+                const value = row[input.dataset.field];
+                input.value = input.dataset.format ? formatInput(value, input.dataset.format) : value;
+            });
+            labelRow($row, key, row, index);
+            $list.append($row);
+        });
+
+        const isEmpty = state[key].length === 0;
+        $(`[data-list-head="${key}"]`).prop('hidden', isEmpty);
+        $(`[data-list-empty="${key}"]`).prop('hidden', !isEmpty);
+        $(`[data-add="${key}"]`).prop('disabled', state[key].length >= MAX_ROWS);
+    };
+
+    const renderAll = () => {
+        $('[data-money]').each((_, input) => {
+            input.value = formatInput(state[input.dataset.money], input.dataset.format);
+        });
+        Object.keys(LISTS).forEach(renderList);
+        renderSummary();
+    };
+
+    const readNumberInput = (input) => {
+        const clean = input.value.replace(/[^\d.,]/g, '');
+        if (clean !== input.value) {
+            input.value = clean;
+        }
+        return parseNumber(clean);
+    };
+
+    const toast = async (title, undo = null) => {
+        const { isConfirmed } = await Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            titleText: title,
+            timer: 5000,
+            timerProgressBar: true,
+            showConfirmButton: Boolean(undo),
+            confirmButtonText: 'Undo',
+            buttonsStyling: false,
+            customClass: { confirmButton: 'btn btn-quiet' },
+        });
+        if (isConfirmed && undo) {
+            undo();
+        }
+    };
+
+    const confirmReset = async () => {
+        const { isConfirmed } = await Swal.fire({
+            icon: 'warning',
+            titleText: 'Reset all values?',
+            text: 'This clears every balance on this page. It cannot be undone.',
+            showCancelButton: true,
+            confirmButtonText: 'Reset',
+            reverseButtons: true,
+            focusCancel: true,
+            buttonsStyling: false,
+            customClass: { actions: 'gap-3', confirmButton: 'btn btn-danger', cancelButton: 'btn btn-quiet' },
+        });
+        return isConfirmed;
+    };
+
+    const showTip = (key, clientX) => {
+        const sums = totals();
+        const series = SERIES.find((item) => item.key === key);
+        $tip.find('[data-tip="dot"]').css('background', series.color);
+        $tip.find('[data-tip="name"]').text(series.name);
+        $tip.find('[data-tip="amount"]').text(formatMoney(sums[key]));
+        $tip.find('[data-tip="share"]').text(formatShare(sums[key], sums.total));
+        $tip.prop('hidden', false);
+
+        const half = $tip.outerWidth() / 2;
+        const barTop = $allocation[0].getBoundingClientRect().top;
+        $tip.css({
+            left: Math.min(Math.max(clientX, half + 8), window.innerWidth - half - 8),
+            top: barTop - 10,
+        });
+    };
+
+    const hideTip = () => {
+        $tip.prop('hidden', true);
+        $allocation.removeAttr('data-focus');
+    };
+
+    $('[data-money]').on('input', function () {
+        state[this.dataset.money] = readNumberInput(this);
+        renderSummary();
+        queueSave();
+    });
+
+    $(document).on('focusout', 'input[data-format]', function () {
+        this.value = formatInput(parseNumber(this.value), this.dataset.format);
+    });
+
+    $('[data-list]').on('input', '[data-field]', function () {
+        const key = listKeyOf(this);
+        const row = findRow(key, this);
+        if (!row) {
+            return;
+        }
+        row[this.dataset.field] = this.dataset.format ? readNumberInput(this) : this.value;
+        labelRow($(this).closest('[data-id]'), key, row, state[key].indexOf(row));
+        renderSummary();
+        queueSave();
+    });
+
+    $('[data-list]').on('click', '[data-action="remove"]', function () {
+        const key = listKeyOf(this);
+        const row = findRow(key, this);
+        if (!row) {
+            return;
+        }
+        const index = state[key].indexOf(row);
+        state[key].splice(index, 1);
+        renderList(key);
+        renderSummary();
+        saveNow();
+
+        if (LISTS[key].isFilled(row)) {
+            toast(LISTS[key].removedTitle(row), () => {
+                state[key].splice(Math.min(index, state[key].length), 0, row);
+                renderList(key);
+                renderSummary();
+                saveNow();
+            });
+        }
+    });
+
+    $('[data-add]').on('click', function () {
+        const key = this.dataset.add;
+        if (state[key].length >= MAX_ROWS) {
+            return;
+        }
+        const row = LISTS[key].create();
+        state[key].push(row);
+        renderList(key);
+        renderSummary();
+        queueSave();
+        $(`[data-list="${key}"] [data-id="${row.id}"] [data-field="${LISTS[key].focus}"]`).trigger('focus');
+    });
+
+    $('#resetAll').on('click', async () => {
+        if (!(await confirmReset())) {
+            return;
+        }
+        state = defaults();
+        renderAll();
+        saveNow();
+        toast('All values cleared');
+    });
+
+    $('#allocationHit')
+        .on('mousemove click', (event) => {
+            const segment = $allocation.find('.segment:not([hidden])').toArray().find((element) => {
+                const rect = element.getBoundingClientRect();
+                return event.clientX >= rect.left - 1 && event.clientX <= rect.right + 1;
+            });
+            if (!segment) {
+                hideTip();
+                return;
+            }
+            $allocation.attr('data-focus', segment.dataset.segment);
+            showTip(segment.dataset.segment, event.clientX);
+        })
+        .on('mouseleave', hideTip);
+
+    $('[data-legend]')
+        .on('mouseenter', function () {
+            $allocation.attr('data-focus', this.dataset.legend);
+        })
+        .on('mouseleave', () => $allocation.removeAttr('data-focus'));
+
+    $('#dockTop').on('click', () => {
+        document.getElementById('hero').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    });
+
+    new IntersectionObserver(([entry]) => {
+        const visible = !entry.isIntersecting;
+        $dock.toggleClass('is-visible', visible).attr('aria-hidden', String(!visible)).prop('inert', !visible);
+    }, { rootMargin: '-80px 0px 0px 0px' }).observe(document.getElementById('hero'));
+
+    $(window).on('pagehide', () => {
+        if (saveTimer) {
+            saveNow();
+        }
+    });
+
+    loadState();
+    renderAll();
+})(jQuery);
+</script>
+</body>
+</html>
