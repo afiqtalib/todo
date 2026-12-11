@@ -1,0 +1,398 @@
+:root {
+    --app-sidebar-width: 0px;
+    --shell-expanded: 260px;
+    --shell-rail: 52px;
+    --shell-bg: #F7F9FC;
+    --shell-border: #DCE4EF;
+    --shell-ink: #0F172A;
+    --shell-muted: #5B6B82;
+    --shell-hover: rgb(15 23 42 / 0.05);
+    --shell-active: #E3EAF5;
+    --shell-tooltip: #0F172A;
+    --shell-switch-off: #C3CFE0;
+    --shell-switch-on: #3B82F6;
+    --shell-avatar: #3B82F6;
+    --shell-topbar: rgb(236 241 248 / 0.85);
+    --shell-backdrop: rgb(15 23 42 / 0.4);
+}
+
+:root[data-theme="dark"] {
+    --shell-bg: #040F22;
+    --shell-border: #132B52;
+    --shell-ink: #E7F0FE;
+    --shell-muted: #94A9CF;
+    --shell-hover: rgb(231 240 254 / 0.06);
+    --shell-active: rgb(231 240 254 / 0.1);
+    --shell-tooltip: #0E3C85;
+    --shell-switch-off: #27497F;
+    --shell-switch-on: #357CEF;
+    --shell-avatar: #357CEF;
+    --shell-topbar: rgb(6 21 45 / 0.85);
+    --shell-backdrop: rgb(2 8 20 / 0.6);
+}
+
+:is(.shell-topbar, .shell-sidebar, .shell-backdrop),
+:is(.shell-topbar, .shell-sidebar) * {
+    box-sizing: border-box;
+}
+
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+    transition: none !important;
+}
+
+body {
+    padding-left: var(--app-sidebar-width);
+}
+
+.sidebar-open {
+    overflow: hidden;
+}
+
+.shell-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 52px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--shell-border);
+    background: var(--shell-topbar);
+    color: var(--shell-ink);
+    backdrop-filter: blur(12px);
+}
+
+.shell-topbar-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shell-topbar-spacer {
+    width: 36px;
+    flex-shrink: 0;
+}
+
+.shell-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: var(--shell-backdrop);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease, visibility 0s linear .25s;
+}
+
+.sidebar-open .shell-backdrop {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .25s ease;
+}
+
+.shell-sidebar {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    width: min(85vw, 300px);
+    padding: 0 6px;
+    border-right: 1px solid var(--shell-border);
+    background: var(--shell-bg);
+    color: var(--shell-ink);
+    font-size: 14px;
+    line-height: 20px;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform .25s ease, visibility 0s linear .25s;
+}
+
+.sidebar-open .shell-sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform .25s ease;
+}
+
+.shell-sidebar :focus-visible {
+    outline-offset: -2px;
+}
+
+.shell-header {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+}
+
+.shell-icon-btn,
+.shell-logo {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 18px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s ease, opacity .15s ease;
+}
+
+.shell-icon-btn:hover,
+.shell-logo:hover {
+    background: var(--shell-hover);
+}
+
+.shell-nav {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shell-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s ease;
+}
+
+.shell-item:hover {
+    background: var(--shell-hover);
+}
+
+.shell-item[aria-current="page"] {
+    background: var(--shell-active);
+}
+
+.shell-item > i {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 20px;
+    font-size: 17px;
+}
+
+.shell-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shell-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: auto;
+    padding: 6px 0 8px;
+    border-top: 1px solid var(--shell-border);
+}
+
+.shell-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 32px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--shell-switch-off);
+    transition: background-color .2s ease;
+}
+
+.shell-switch::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: translate .2s ease;
+}
+
+.shell-theme[aria-checked="true"] .shell-switch {
+    background: var(--shell-switch-on);
+}
+
+.shell-theme[aria-checked="true"] .shell-switch::before {
+    translate: 12px 0;
+}
+
+.shell-profile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    cursor: default;
+}
+
+.shell-avatar {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--shell-avatar);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+
+.shell-profile-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.shell-profile-plan {
+    color: var(--shell-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.shell-sidebar [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 10px);
+    z-index: 50;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--shell-tooltip);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 -50%;
+    transition: opacity .1s ease;
+}
+
+@media (min-width: 1024px) {
+    :root.app-shell {
+        --app-sidebar-width: var(--shell-expanded);
+    }
+
+    :root.app-shell.sidebar-collapsed {
+        --app-sidebar-width: var(--shell-rail);
+    }
+
+    body {
+        transition: padding-left .2s ease;
+    }
+
+    .shell-topbar,
+    .shell-backdrop {
+        display: none;
+    }
+
+    .shell-sidebar {
+        width: var(--app-sidebar-width);
+        transform: none;
+        visibility: visible;
+        transition: width .2s ease;
+    }
+
+    .shell-toggle:is(:hover, :focus-visible)::after {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .sidebar-collapsed .shell-sidebar {
+        padding: 0 8px;
+        cursor: e-resize;
+    }
+
+    .sidebar-collapsed .shell-header {
+        justify-content: center;
+    }
+
+    .sidebar-collapsed .shell-toggle {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        opacity: 0;
+        cursor: e-resize;
+    }
+
+    .sidebar-collapsed .shell-header:hover .shell-toggle,
+    .sidebar-collapsed .shell-toggle:focus-visible {
+        opacity: 1;
+    }
+
+    .sidebar-collapsed .shell-header:hover .shell-logo,
+    .sidebar-collapsed .shell-header:focus-within .shell-logo {
+        opacity: 0;
+    }
+
+    .sidebar-collapsed :is(.shell-item, .shell-profile) {
+        justify-content: center;
+        gap: 0;
+        padding: 8px;
+    }
+
+    .sidebar-collapsed .shell-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .sidebar-collapsed .shell-switch {
+        display: none;
+    }
+
+    .sidebar-collapsed [data-tip]:is(:hover, :focus-visible)::after {
+        opacity: 1;
+        visibility: visible;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body,
+    .shell-sidebar,
+    .shell-backdrop,
+    .shell-switch,
+    .shell-switch::before {
+        transition: none !important;
+    }
+}

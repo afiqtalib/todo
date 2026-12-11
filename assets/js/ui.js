@@ -5,6 +5,7 @@ window.App = {};
     let idSequence = 0;
 
     const topDialogOrBody = () => [...document.querySelectorAll('dialog[open]')].pop() ?? document.body;
+    const swalTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
     App.isSupportedImage = ({ type }) => IMAGE_TYPES.includes(type);
 
@@ -37,7 +38,7 @@ window.App = {};
 
     App.confirm = async ({ title, text, confirmText }) => {
         const { isConfirmed } = await Swal.fire({
-            theme: 'dark',
+            theme: swalTheme(),
             target: topDialogOrBody(),
             icon: 'warning',
             titleText: title,
@@ -55,7 +56,7 @@ window.App = {};
 
     App.toast = async (title, { icon = 'success', undo = null } = {}) => {
         const { isConfirmed } = await Swal.fire({
-            theme: 'dark',
+            theme: swalTheme(),
             toast: true,
             position: 'bottom-end',
             icon,

@@ -10,14 +10,21 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="assets/css/app-shell.css">
+    <script src="assets/js/app-shell-boot.js"></script>
 
     <style>
         html { background: #ECF1F8; color-scheme: light; }
+        html[data-theme="dark"] { background: #06152D; color-scheme: dark; }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
     <style type="text/tailwindcss">
         @theme {
             --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+            /* lg and up are offset by the 16rem docked sidebar */
+            --breakpoint-lg: 80rem;
+            --breakpoint-xl: 96rem;
+            --breakpoint-2xl: 112rem;
             --color-canvas: #ECF1F8;
             --color-card: #FFFFFF;
             --color-field: #F7F9FC;
@@ -34,6 +41,25 @@
             --color-principal: #3B82F6;
             --color-interest: #1848A6;
             --color-ncd: #B5CCEA;
+        }
+
+        :root[data-theme="dark"] {
+            --color-canvas: #06152D;
+            --color-card: #091E42;
+            --color-field: #06152D;
+            --color-line: #1A3767;
+            --color-line-strong: #27497F;
+            --color-ink: #E7F0FE;
+            --color-muted: #94A9CF;
+            --color-accent: #357CEF;
+            --color-accent-soft: #8CB6F8;
+            --color-danger: #E5534B;
+            --color-danger-hover: #F06A63;
+            --color-gain: #4ADE80;
+            --color-down: #C9902B;
+            --color-principal: #6199F3;
+            --color-interest: #1462DF;
+            --color-ncd: #1C3A6B;
         }
 
         @layer base {
@@ -111,6 +137,12 @@
         :is(.choice, .seg):has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
         .bar-part { min-width: 0; flex: 0 1 0%; transition: flex-basis .45s cubic-bezier(.22, 1, .36, 1); }
         .ncd-bar { transition: width .45s cubic-bezier(.22, 1, .36, 1); }
+        body [data-swal2-theme] {
+            --swal2-background: var(--color-card);
+            --swal2-color: var(--color-ink);
+            --swal2-border: 1px solid var(--color-line);
+            --swal2-toast-border: 1px solid var(--color-line);
+        }
         body .swal2-popup:not(.swal2-toast) { border-radius: 1rem; }
         body .swal2-popup:not(.swal2-toast) .swal2-title { font-size: 1.25rem; }
         body .swal2-popup:not(.swal2-toast) .swal2-html-container { font-size: .9rem; color: var(--color-muted); }
@@ -120,6 +152,7 @@
     </style>
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
+<script src="assets/js/app-shell.js"></script>
 
 <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-6 pb-28 sm:px-6 sm:pt-10 lg:pb-10">
 
@@ -442,7 +475,7 @@
     </p>
 </main>
 
-<button type="button" id="dock" class="fixed inset-x-4 bottom-4 z-10 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-left shadow-lg lg:hidden" hidden>
+<button type="button" id="dock" class="fixed right-4 bottom-4 left-[calc(var(--app-sidebar-width)+1rem)] z-10 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-left shadow-lg lg:hidden" hidden>
     <span class="flex flex-col">
         <span id="dockLabel" class="text-xs text-muted"></span>
         <span id="dockValue" class="text-base font-semibold"></span>
@@ -496,15 +529,27 @@
         { key: 'principal', name: 'Loan amount' },
         { key: 'interest', name: 'Interest' },
     ];
-    const CHART = {
-        principal: '#3B82F6',
-        interest: '#1848A6',
-        surface: '#FFFFFF',
-        grid: '#E6ECF4',
-        axis: '#C3CFE0',
-        text: '#5B6B82',
-        ink: '#0F172A',
+    const CHART_THEMES = {
+        light: {
+            principal: '#3B82F6',
+            interest: '#1848A6',
+            surface: '#FFFFFF',
+            grid: '#E6ECF4',
+            axis: '#C3CFE0',
+            text: '#5B6B82',
+            tooltip: '#0F172A',
+        },
+        dark: {
+            principal: '#6199F3',
+            interest: '#1462DF',
+            surface: '#091E42',
+            grid: '#16305A',
+            axis: '#27497F',
+            text: '#94A9CF',
+            tooltip: '#0E3C85',
+        },
     };
+    const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     const TOP_RADIUS = { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 };
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -656,6 +701,7 @@
     const setOut = (key, text) => $(`[data-out="${key}"]`).text(text);
 
     const toast = (title, icon = 'success') => Swal.fire({
+        theme: currentTheme(),
         toast: true,
         position: 'top-end',
         icon,
@@ -955,10 +1001,28 @@
         showTab(state.tab);
     };
 
+    const applyChartTheme = () => {
+        if (!chart) {
+            return;
+        }
+        const colors = CHART_THEMES[currentTheme()];
+        const [principal, interest] = chart.data.datasets;
+        const { x, y } = chart.options.scales;
+        principal.backgroundColor = colors.principal;
+        interest.backgroundColor = colors.interest;
+        interest.borderColor = colors.surface;
+        chart.options.plugins.tooltip.backgroundColor = colors.tooltip;
+        x.border.color = colors.axis;
+        y.grid.color = colors.grid;
+        [x.ticks, x.title, y.ticks].forEach((part) => {
+            part.color = colors.text;
+        });
+        chart.update('none');
+    };
+
     const buildChart = () => {
         Chart.defaults.font.family = 'Poppins, ui-sans-serif, system-ui, sans-serif';
         Chart.defaults.font.size = 12;
-        Chart.defaults.color = CHART.text;
 
         return new Chart(document.getElementById('loanChart'), {
             type: 'bar',
@@ -968,15 +1032,12 @@
                     {
                         label: 'Principal',
                         data: [],
-                        backgroundColor: CHART.principal,
                         borderRadius: (context) => (Number(context.chart.data.datasets[1].data[context.dataIndex]) > 0 ? 0 : TOP_RADIUS),
                         maxBarThickness: 24,
                     },
                     {
                         label: 'Interest',
                         data: [],
-                        backgroundColor: CHART.interest,
-                        borderColor: CHART.surface,
                         borderWidth: { top: 0, right: 0, bottom: 2, left: 0 },
                         borderSkipped: false,
                         borderRadius: TOP_RADIUS,
@@ -992,7 +1053,6 @@
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: CHART.ink,
                         padding: 12,
                         cornerRadius: 8,
                         boxPadding: 4,
@@ -1013,13 +1073,14 @@
                     x: {
                         stacked: true,
                         grid: { display: false },
-                        border: { color: CHART.axis },
+                        border: {},
+                        ticks: {},
                         title: { display: true, text: 'Year' },
                     },
                     y: {
                         stacked: true,
                         beginAtZero: true,
-                        grid: { color: CHART.grid },
+                        grid: {},
                         border: { display: false },
                         ticks: {
                             maxTicksLimit: 6,
@@ -1033,6 +1094,7 @@
 
     const confirmReset = async () => {
         const { isConfirmed } = await Swal.fire({
+            theme: currentTheme(),
             icon: 'warning',
             titleText: 'Reset both calculators?',
             text: 'Every field goes back to its starting value.',
@@ -1174,6 +1236,8 @@
         $('[data-view-panel="table"]').prop('hidden', false);
     } else {
         chart = buildChart();
+        applyChartTheme();
+        document.addEventListener('app:themechange', applyChartTheme);
     }
 
     loadState();

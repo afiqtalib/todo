@@ -10,14 +10,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="assets/css/app-shell.css">
+    <script src="assets/js/app-shell-boot.js"></script>
 
     <style>
         html { background: #ECF1F8; color-scheme: light; }
+        html[data-theme="dark"] { background: #06152D; color-scheme: dark; }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
     <style type="text/tailwindcss">
         @theme {
             --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+            /* lg and up are offset by the 16rem docked sidebar */
+            --breakpoint-lg: 80rem;
+            --breakpoint-xl: 96rem;
+            --breakpoint-2xl: 112rem;
+            --color-tip: #0F172A;
             --color-canvas: #ECF1F8;
             --color-card: #FFFFFF;
             --color-field: #F7F9FC;
@@ -35,6 +43,27 @@
             --color-kwsp: #1848A6;
             --color-cash: #76BDEE;
             --color-gold: #B7860B;
+        }
+
+        :root[data-theme="dark"] {
+            --color-tip: #0E3C85;
+            --color-canvas: #06152D;
+            --color-card: #091E42;
+            --color-field: #06152D;
+            --color-line: #1A3767;
+            --color-line-strong: #27497F;
+            --color-ink: #E7F0FE;
+            --color-muted: #94A9CF;
+            --color-accent: #357CEF;
+            --color-accent-soft: #8CB6F8;
+            --color-danger: #E5534B;
+            --color-danger-hover: #F06A63;
+            --color-gain: #4ADE80;
+            --color-loss: #F87171;
+            --color-asb: #6199F3;
+            --color-kwsp: #1462DF;
+            --color-cash: #2BA7A0;
+            --color-gold: #C9902B;
         }
 
         @layer base {
@@ -101,6 +130,12 @@
         #allocation[data-focus="gold"] [data-segment="gold"] { opacity: 1; }
         #dock { transition: opacity .2s, translate .2s; }
         #dock:not(.is-visible) { opacity: 0; translate: -50% 1rem; pointer-events: none; }
+        body [data-swal2-theme] {
+            --swal2-background: var(--color-card);
+            --swal2-color: var(--color-ink);
+            --swal2-border: 1px solid var(--color-line);
+            --swal2-toast-border: 1px solid var(--color-line);
+        }
         body .swal2-popup:not(.swal2-toast) { border-radius: 1rem; }
         body .swal2-popup:not(.swal2-toast) .swal2-title { font-size: 1.25rem; }
         body .swal2-popup:not(.swal2-toast) .swal2-html-container { font-size: .9rem; color: var(--color-muted); }
@@ -110,6 +145,7 @@
     </style>
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
+<script src="assets/js/app-shell.js"></script>
 
 <main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-6 pb-28 sm:px-6 sm:pt-10">
 
@@ -371,7 +407,7 @@
     </p>
 </main>
 
-<div id="dock" class="fixed bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4 rounded-full border border-line bg-card py-2 pr-2 pl-5 shadow-lg" aria-hidden="true" inert>
+<div id="dock" class="fixed bottom-4 left-[calc(50%+var(--app-sidebar-width)/2)] z-10 flex -translate-x-1/2 items-center gap-4 rounded-full border border-line bg-card py-2 pr-2 pl-5 shadow-lg" aria-hidden="true" inert>
     <div class="flex flex-col">
         <span class="text-xs text-muted">Total assets</span>
         <span id="dockTotal" class="text-sm font-semibold whitespace-nowrap">RM 0.00</span>
@@ -387,7 +423,7 @@
     </button>
 </div>
 
-<div id="tip" class="pointer-events-none fixed z-20 -translate-x-1/2 -translate-y-full rounded-lg bg-ink px-3 py-2 text-xs text-white shadow-lg" role="tooltip" hidden>
+<div id="tip" class="pointer-events-none fixed z-20 -translate-x-1/2 -translate-y-full rounded-lg bg-tip px-3 py-2 text-xs text-white shadow-lg" role="tooltip" hidden>
     <p class="flex items-center gap-2 font-medium"><span class="dot" data-tip="dot"></span><span data-tip="name"></span></p>
     <p class="mt-0.5 tabular-nums"><span data-tip="amount"></span> · <span data-tip="share"></span></p>
 </div>
@@ -467,6 +503,7 @@
     };
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const canHover = window.matchMedia('(hover: hover)');
+    const swalTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
     const amountFormat = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const gramsFormat = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 3 });
@@ -805,6 +842,7 @@
 
     const toast = async (title, { icon = 'success', undo = null } = {}) => {
         const { isConfirmed } = await Swal.fire({
+            theme: swalTheme(),
             toast: true,
             position: 'top-end',
             icon,
@@ -823,6 +861,7 @@
 
     const confirmReset = async () => {
         const { isConfirmed } = await Swal.fire({
+            theme: swalTheme(),
             icon: 'warning',
             titleText: 'Reset all values?',
             text: 'This clears every balance on this page. It cannot be undone.',
