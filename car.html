@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Calculator</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚗</text></svg>">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <style>
+        html { background: #ECF1F8; color-scheme: light; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+            --color-canvas: #ECF1F8;
+            --color-card: #FFFFFF;
+            --color-field: #F7F9FC;
+            --color-line: #DCE4EF;
+            --color-line-strong: #C3CFE0;
+            --color-ink: #0F172A;
+            --color-muted: #5B6B82;
+            --color-accent: #3B82F6;
+            --color-accent-soft: #5880C1;
+            --color-danger: #C2333A;
+            --color-danger-hover: #A82A30;
+            --color-gain: #166534;
+            --color-down: #76BDEE;
+            --color-principal: #3B82F6;
+            --color-interest: #1848A6;
+            --color-ncd: #B5CCEA;
+        }
+
+        @layer base {
+            :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+        }
+
+        @layer components {
+            .btn {
+                @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-transparent px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+            }
+            .btn-quiet { @apply border-line bg-card text-ink not-disabled:hover:border-line-strong not-disabled:hover:bg-canvas; }
+            .btn-danger { @apply bg-danger text-white not-disabled:hover:bg-danger-hover; }
+            .card { @apply flex flex-col gap-5 rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-6; }
+            .card-title { @apply font-semibold; }
+            .card-subtitle { @apply text-sm text-muted; }
+            .field {
+                @apply w-full min-w-0 rounded-xl border border-line bg-field px-3.5 py-2.5 text-base text-ink tabular-nums transition placeholder:text-muted/60 not-disabled:hover:border-line-strong focus:border-accent focus:bg-card focus:ring-4 focus:ring-accent/15 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus:ring-danger/15;
+            }
+            .field-label { @apply mb-1.5 block text-sm font-medium; }
+            .field-hint { @apply mt-1.5 text-xs text-muted; }
+            .field-error { @apply mt-1.5 flex items-center gap-1.5 text-xs font-medium text-danger; }
+            .affix { @apply relative; }
+            .affix > span { @apply pointer-events-none absolute inset-y-0 grid place-items-center text-sm font-medium text-muted; }
+            .affix > .prefix { @apply left-0 pl-3.5; }
+            .affix > .suffix { @apply right-0 pr-3.5; }
+            .affix:has(> .prefix) > input { @apply pl-12; }
+            .affix:has(> .suffix) > input { @apply pr-10; }
+            .tab {
+                @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium text-muted transition-colors hover:text-ink aria-selected:bg-card aria-selected:text-ink aria-selected:shadow-sm;
+            }
+            .choice {
+                @apply relative flex cursor-pointer flex-col gap-1 rounded-xl border border-line bg-field p-3.5 pr-9 transition hover:border-line-strong has-[:checked]:border-accent has-[:checked]:bg-accent/5 has-[:checked]:ring-4 has-[:checked]:ring-accent/15;
+            }
+            .choice-title { @apply text-sm font-medium; }
+            .choice-text { @apply text-xs text-muted; }
+            .choice-check { @apply absolute top-3.5 right-3.5 text-accent opacity-0 transition-opacity; }
+            .seg-group { @apply grid gap-1 rounded-xl border border-line bg-field p-1; }
+            .seg {
+                @apply flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-center text-sm font-medium text-muted transition-colors hover:text-ink has-[:checked]:bg-card has-[:checked]:text-ink has-[:checked]:shadow-sm aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-sm;
+            }
+            .chip {
+                @apply cursor-pointer rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-ink aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-ink;
+            }
+            .hero { @apply mt-2 flex flex-wrap items-baseline font-semibold tracking-tight; }
+            .hero-whole { @apply text-[clamp(2.5rem,9vw,3.25rem)] leading-none; }
+            .hero-side { @apply text-xl text-muted; }
+            .rows { @apply flex flex-col gap-2.5 border-t border-line pt-4 text-sm; }
+            .rows > div { @apply flex items-baseline justify-between gap-3; }
+            .rows dt { @apply text-muted; }
+            .rows dd { @apply text-right font-medium whitespace-nowrap tabular-nums; }
+            .rows > .is-subtotal { @apply border-t border-dashed border-line pt-2.5; }
+            .rows > .is-subtotal dt { @apply text-ink; }
+            .rows > .is-total { @apply border-t border-line pt-3 text-base; }
+            .rows > .is-total :is(dt, dd) { @apply font-semibold text-ink; }
+            .note { @apply flex items-start gap-2 rounded-xl bg-canvas px-3.5 py-3 text-xs leading-relaxed text-muted; }
+            .note > i { @apply mt-px text-accent-soft; }
+            .dot { @apply inline-block size-2.5 shrink-0 rounded-full; }
+            .legend-row { @apply flex items-center justify-between gap-3; }
+            .th { @apply px-3 py-2.5 text-right text-xs font-medium whitespace-nowrap text-muted first:pl-0 first:text-left last:pr-0; }
+            .td { @apply px-3 py-2.5 text-right tabular-nums whitespace-nowrap first:pl-0 first:text-left last:pr-0; }
+        }
+
+        select.field {
+            appearance: none;
+            cursor: pointer;
+            padding-right: 2.25rem;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%235B6B82' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+            background-position: right .75rem center;
+            background-repeat: no-repeat;
+            background-size: 1rem;
+        }
+        input[type="range"] { width: 100%; height: 1.5rem; cursor: pointer; accent-color: var(--color-accent); }
+        .tab[aria-selected="true"] > i { color: var(--color-accent); }
+        .choice:has(:checked) .choice-check { opacity: 1; }
+        :is(.choice, .seg):has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+        .bar-part { min-width: 0; flex: 0 1 0%; transition: flex-basis .45s cubic-bezier(.22, 1, .36, 1); }
+        .ncd-bar { transition: width .45s cubic-bezier(.22, 1, .36, 1); }
+        body .swal2-popup:not(.swal2-toast) { border-radius: 1rem; }
+        body .swal2-popup:not(.swal2-toast) .swal2-title { font-size: 1.25rem; }
+        body .swal2-popup:not(.swal2-toast) .swal2-html-container { font-size: .9rem; color: var(--color-muted); }
+        @media (prefers-reduced-motion: reduce) {
+            .bar-part, .ncd-bar { transition: none; }
+        }
+    </style>
+</head>
+<body class="bg-canvas font-sans text-ink antialiased">
+
+<main class="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-6 pb-28 sm:px-6 sm:pt-10 lg:pb-10">
+
+    <header class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+            <span class="grid size-12 place-items-center rounded-2xl bg-accent text-xl text-white shadow-sm" aria-hidden="true">
+                <i class="bi bi-car-front"></i>
+            </span>
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Car Calculator</h1>
+                <p class="text-sm text-muted">Estimate your yearly insurance and monthly loan payment.</p>
+            </div>
+        </div>
+        <button type="button" id="resetAll" class="btn btn-quiet">
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+            Reset
+        </button>
+    </header>
+
+    <div role="tablist" aria-label="Calculator" class="grid grid-cols-2 gap-1 rounded-2xl bg-line/70 p-1 sm:self-start">
+        <button type="button" role="tab" id="tab-insurance" class="tab" aria-controls="panel-insurance" aria-selected="true" data-tab="insurance">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
+            Car insurance
+        </button>
+        <button type="button" role="tab" id="tab-loan" class="tab" aria-controls="panel-loan" aria-selected="false" tabindex="-1" data-tab="loan">
+            <i class="bi bi-cash-coin" aria-hidden="true"></i>
+            Car loan
+        </button>
+    </div>
+
+    <section id="panel-insurance" role="tabpanel" aria-labelledby="tab-insurance" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div class="flex flex-col gap-6">
+            <form id="insuranceForm" class="card" novalidate>
+                <div>
+                    <h2 class="card-title">Your car</h2>
+                    <p class="card-subtitle">Your estimate updates as you change anything.</p>
+                </div>
+
+                <fieldset>
+                    <legend class="field-label">Coverage type</legend>
+                    <div class="grid gap-2 sm:grid-cols-3">
+                        <label class="choice">
+                            <input type="radio" name="coverage" value="comprehensive" class="sr-only">
+                            <span class="choice-title">Comprehensive</span>
+                            <span class="choice-text">Your car and other people's, for accidents, theft and fire.</span>
+                            <i class="bi bi-check-circle-fill choice-check" aria-hidden="true"></i>
+                        </label>
+                        <label class="choice">
+                            <input type="radio" name="coverage" value="tpft" class="sr-only">
+                            <span class="choice-title">Third party, fire &amp; theft</span>
+                            <span class="choice-text">Other people's car, plus yours if it's stolen or catches fire.</span>
+                            <i class="bi bi-check-circle-fill choice-check" aria-hidden="true"></i>
+                        </label>
+                        <label class="choice">
+                            <input type="radio" name="coverage" value="tp" class="sr-only">
+                            <span class="choice-title">Third party only</span>
+                            <span class="choice-text">Only damage you cause to other people. The cheapest cover.</span>
+                            <i class="bi bi-check-circle-fill choice-check" aria-hidden="true"></i>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div>
+                    <label for="marketValue" class="field-label">Market value</label>
+                    <div class="affix">
+                        <span class="prefix">RM</span>
+                        <input id="marketValue" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-format="money" aria-describedby="marketValueHint">
+                    </div>
+                    <p id="marketValueHint" class="field-hint"></p>
+                </div>
+
+                <fieldset>
+                    <legend class="field-label">Where the car is registered</legend>
+                    <div class="seg-group grid-cols-2">
+                        <label class="seg">
+                            <input type="radio" name="region" value="peninsular" class="sr-only">
+                            Peninsular Malaysia
+                        </label>
+                        <label class="seg">
+                            <input type="radio" name="region" value="east" class="sr-only">
+                            Sabah, Sarawak &amp; Labuan
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="engine" class="field-label">Engine capacity</label>
+                        <select id="engine" name="engine" class="field" aria-describedby="engineHint"></select>
+                        <p id="engineHint" class="field-hint">Shown on your car grant (geran) and road tax.</p>
+                    </div>
+                    <div>
+                        <label for="ncd" class="field-label">No claims discount (NCD)</label>
+                        <select id="ncd" name="ncd" class="field" aria-describedby="ncdHint"></select>
+                        <p id="ncdHint" class="field-hint">Goes up each year you renew without making a claim.</p>
+                    </div>
+                </div>
+            </form>
+
+            <section class="card" aria-labelledby="ncdHeading">
+                <div>
+                    <h2 id="ncdHeading" class="card-title">Yearly cost at each NCD level</h2>
+                    <p class="card-subtitle">Same car and cover. Every claim-free year brings your premium down.</p>
+                </div>
+                <ul id="ncdBars" class="flex flex-col gap-2.5"></ul>
+                <p id="ncdEmpty" class="rounded-xl border border-dashed border-line px-3 py-5 text-center text-sm text-muted" hidden>
+                    Enter the market value to compare NCD levels.
+                </p>
+            </section>
+        </div>
+
+        <aside class="card lg:sticky lg:top-6" aria-labelledby="insuranceResultHeading" data-result="insurance">
+            <div>
+                <h2 id="insuranceResultHeading" class="text-sm font-medium text-muted">Yearly insurance payment</h2>
+                <p class="hero" data-hero="insurance" aria-live="polite">
+                    <span class="hero-side mr-1.5" data-hero-currency>RM</span>
+                    <span class="hero-whole" data-hero-whole>0</span>
+                    <span class="hero-side" data-hero-cents>.00</span>
+                </p>
+                <p id="insuranceCaption" class="mt-2 text-sm text-muted"></p>
+            </div>
+
+            <dl class="rows">
+                <div><dt>Basic premium</dt><dd data-out="ins.basic">—</dd></div>
+                <div><dt>No claims discount <span data-out="ins.ncdRate"></span></dt><dd class="text-gain" data-out="ins.discount">—</dd></div>
+                <div class="is-subtotal"><dt>Premium after NCD</dt><dd data-out="ins.afterNcd">—</dd></div>
+                <div><dt>Service tax (SST 8%)</dt><dd data-out="ins.sst">—</dd></div>
+                <div><dt>Stamp duty</dt><dd data-out="ins.stamp">—</dd></div>
+                <div class="is-total"><dt>Total a year</dt><dd data-out="ins.total">—</dd></div>
+            </dl>
+
+            <p class="note">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>An estimate based on Malaysia's motor tariff for private cars. Insurers and takaful operators may quote differently, and add-ons such as windscreen or flood cover cost extra.</span>
+            </p>
+        </aside>
+    </section>
+
+    <section id="panel-loan" role="tabpanel" aria-labelledby="tab-loan" class="flex flex-col gap-6" hidden>
+        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <form id="loanForm" class="card" novalidate>
+                <div>
+                    <h2 class="card-title">Your loan</h2>
+                    <p class="card-subtitle">Your payment updates as you change anything.</p>
+                </div>
+
+                <div>
+                    <label for="carPrice" class="field-label">Car price</label>
+                    <div class="affix">
+                        <span class="prefix">RM</span>
+                        <input id="carPrice" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-format="money">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <label for="downPayment" class="text-sm font-medium">Down payment</label>
+                        <div class="flex gap-1.5" role="group" aria-label="Down payment as a share of the car price">
+                            <button type="button" class="chip" data-down="0" aria-pressed="false">0%</button>
+                            <button type="button" class="chip" data-down="10" aria-pressed="false">10%</button>
+                            <button type="button" class="chip" data-down="20" aria-pressed="false">20%</button>
+                            <button type="button" class="chip" data-down="30" aria-pressed="false">30%</button>
+                        </div>
+                    </div>
+                    <div class="affix">
+                        <span class="prefix">RM</span>
+                        <input id="downPayment" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-format="money" aria-describedby="downHint downError">
+                    </div>
+                    <p id="downHint" class="field-hint"></p>
+                    <p id="downError" class="field-error" hidden>
+                        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                        Down payment must be less than the car price.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="mb-1 flex items-baseline justify-between gap-2">
+                        <label for="loanYears" class="text-sm font-medium">Loan period</label>
+                        <p class="text-sm font-semibold" aria-hidden="true">
+                            <span id="loanYearsText"></span>
+                            <span id="loanMonthsText" class="font-normal text-muted"></span>
+                        </p>
+                    </div>
+                    <input type="range" id="loanYears" min="1" max="9" step="1" aria-describedby="loanYearsHint">
+                    <div class="flex justify-between px-1 text-xs text-muted" aria-hidden="true">
+                        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
+                    </div>
+                    <p id="loanYearsHint" class="field-hint">In years. Car loans in Malaysia run for up to 9 years.</p>
+                </div>
+
+                <div>
+                    <label for="interestRate" class="field-label">Interest rate per year</label>
+                    <div class="affix">
+                        <input id="interestRate" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0" data-format="rate" aria-describedby="interestHint">
+                        <span class="suffix">%</span>
+                    </div>
+                    <p id="interestHint" class="field-hint">Usually about 2.5% to 3.5% for new cars. Used cars cost more.</p>
+                </div>
+
+                <fieldset>
+                    <legend class="field-label">How the bank charges interest</legend>
+                    <div class="seg-group grid-cols-2">
+                        <label class="seg">
+                            <input type="radio" name="method" value="flat" class="sr-only" aria-describedby="methodHint">
+                            Flat rate
+                        </label>
+                        <label class="seg">
+                            <input type="radio" name="method" value="reducing" class="sr-only" aria-describedby="methodHint">
+                            Reducing balance
+                        </label>
+                    </div>
+                    <p id="methodHint" class="field-hint"></p>
+                </fieldset>
+            </form>
+
+            <aside class="card lg:sticky lg:top-6" aria-labelledby="loanResultHeading" data-result="loan">
+                <div>
+                    <h2 id="loanResultHeading" class="text-sm font-medium text-muted">Monthly payment</h2>
+                    <p class="hero" data-hero="loan" aria-live="polite">
+                        <span class="hero-side mr-1.5" data-hero-currency>RM</span>
+                        <span class="hero-whole" data-hero-whole>0</span>
+                        <span class="hero-side" data-hero-cents>.00</span>
+                    </p>
+                    <p id="loanCaption" class="mt-2 text-sm text-muted"></p>
+                </div>
+
+                <dl class="rows">
+                    <div><dt>Loan amount</dt><dd data-out="loan.principal">—</dd></div>
+                    <div><dt>Total interest</dt><dd data-out="loan.interest">—</dd></div>
+                    <div class="is-subtotal"><dt>Total repayment</dt><dd data-out="loan.repayment">—</dd></div>
+                    <div class="is-total"><dt>Total car cost</dt><dd data-out="loan.cost">—</dd></div>
+                </dl>
+
+                <div>
+                    <p class="mb-2.5 text-xs font-medium text-muted">Where your money goes</p>
+                    <div id="costBar" class="flex h-3 gap-0.5 overflow-hidden rounded-full bg-canvas" role="img" aria-label="No loan entered yet">
+                        <span class="bar-part bg-down" data-part="down" hidden></span>
+                        <span class="bar-part bg-principal" data-part="principal" hidden></span>
+                        <span class="bar-part bg-interest" data-part="interest" hidden></span>
+                    </div>
+                    <ul class="mt-3 flex flex-col gap-1.5 text-xs">
+                        <li class="legend-row">
+                            <span class="flex items-center gap-2"><span class="dot bg-down"></span>Down payment</span>
+                            <span class="tabular-nums"><span data-part-amount="down">—</span> · <span class="text-muted" data-part-share="down">0%</span></span>
+                        </li>
+                        <li class="legend-row">
+                            <span class="flex items-center gap-2"><span class="dot bg-principal"></span>Loan amount</span>
+                            <span class="tabular-nums"><span data-part-amount="principal">—</span> · <span class="text-muted" data-part-share="principal">0%</span></span>
+                        </li>
+                        <li class="legend-row">
+                            <span class="flex items-center gap-2"><span class="dot bg-interest"></span>Interest</span>
+                            <span class="tabular-nums"><span data-part-amount="interest">—</span> · <span class="text-muted" data-part-share="interest">0%</span></span>
+                        </li>
+                    </ul>
+                </div>
+
+                <p id="rateNote" class="note" hidden>
+                    <i class="bi bi-lightbulb" aria-hidden="true"></i>
+                    <span data-rate-note></span>
+                </p>
+            </aside>
+        </div>
+
+        <section class="card" aria-labelledby="scheduleHeading">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 id="scheduleHeading" class="card-title">Principal and interest paid each year</h2>
+                    <p id="scheduleSubtitle" class="card-subtitle"></p>
+                </div>
+                <div id="viewToggle" class="seg-group grid-cols-2" role="group" aria-label="Show schedule as">
+                    <button type="button" class="seg" data-view="chart" aria-pressed="true">
+                        <i class="bi bi-bar-chart-line" aria-hidden="true"></i> Chart
+                    </button>
+                    <button type="button" class="seg" data-view="table" aria-pressed="false">
+                        <i class="bi bi-table" aria-hidden="true"></i> Table
+                    </button>
+                </div>
+            </div>
+
+            <div id="scheduleContent">
+                <div data-view-panel="chart">
+                    <ul class="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted">
+                        <li class="flex items-center gap-2"><span class="dot rounded-sm bg-principal"></span>Principal</li>
+                        <li class="flex items-center gap-2"><span class="dot rounded-sm bg-interest"></span>Interest</li>
+                        <li class="pointer-coarse:hidden">Hover a bar to see the balance left.</li>
+                        <li class="pointer-fine:hidden">Tap a bar to see the balance left.</li>
+                    </ul>
+                    <div class="relative h-72">
+                        <canvas id="loanChart" role="img" aria-label="Loan chart"></canvas>
+                    </div>
+                </div>
+                <div data-view-panel="table" hidden>
+                    <div class="overflow-x-auto [scrollbar-width:thin]">
+                        <table class="w-full min-w-[34rem] text-sm">
+                            <caption class="sr-only">Yearly loan schedule</caption>
+                            <thead>
+                                <tr class="border-b border-line">
+                                    <th scope="col" class="th">Year</th>
+                                    <th scope="col" class="th">Paid</th>
+                                    <th scope="col" class="th">Principal</th>
+                                    <th scope="col" class="th">Interest</th>
+                                    <th scope="col" class="th">Balance left</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scheduleBody" class="divide-y divide-line"></tbody>
+                            <tfoot id="scheduleFoot" class="border-t-2 border-line font-semibold"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <p id="scheduleEmpty" class="rounded-xl border border-dashed border-line px-3 py-8 text-center text-sm text-muted" hidden>
+                Enter the car price and down payment to see your yearly schedule.
+            </p>
+        </section>
+    </section>
+
+    <p class="flex items-center justify-center gap-2 text-center text-xs text-muted">
+        <i class="bi bi-lock" aria-hidden="true"></i>
+        Figures are estimates. Your inputs stay in this browser.
+    </p>
+</main>
+
+<button type="button" id="dock" class="fixed inset-x-4 bottom-4 z-10 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-left shadow-lg lg:hidden" hidden>
+    <span class="flex flex-col">
+        <span id="dockLabel" class="text-xs text-muted"></span>
+        <span id="dockValue" class="text-base font-semibold"></span>
+    </span>
+    <span class="inline-flex items-center gap-1.5 text-sm font-medium">
+        See breakdown
+        <i class="bi bi-arrow-down-circle text-accent" aria-hidden="true"></i>
+    </span>
+</button>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(($) => {
+    const STORAGE_KEY = 'car-calculator';
+    const TABS = ['insurance', 'loan'];
+    const MAX_AMOUNT = 1e8;
+    const MAX_RATE = 30;
+    const MAX_YEARS = 9;
+    const LIMITS = { money: MAX_AMOUNT, rate: MAX_RATE };
+
+    const SST_RATE = 0.08;
+    const STAMP_DUTY = 10;
+    const TPFT_SHARE = 0.75;
+    const PER_THOUSAND = { peninsular: 26, east: 20.3 };
+    const ENGINE_BANDS = [
+        { key: '1400', label: 'Up to 1,400 cc', comprehensive: { peninsular: 273.8, east: 196.2 }, thirdParty: { peninsular: 120.6, east: 67.2 } },
+        { key: '1650', label: '1,401 – 1,650 cc', comprehensive: { peninsular: 305.5, east: 220 }, thirdParty: { peninsular: 135, east: 75.6 } },
+        { key: '2200', label: '1,651 – 2,200 cc', comprehensive: { peninsular: 339.1, east: 243.9 }, thirdParty: { peninsular: 151.2, east: 85.2 } },
+        { key: '3050', label: '2,201 – 3,050 cc', comprehensive: { peninsular: 372.6, east: 266.5 }, thirdParty: { peninsular: 167.4, east: 93.6 } },
+        { key: '4100', label: '3,051 – 4,100 cc', comprehensive: { peninsular: 404.3, east: 290.4 }, thirdParty: { peninsular: 181.8, east: 101.4 } },
+        { key: '4250', label: '4,101 – 4,250 cc', comprehensive: { peninsular: 436, east: 313.2 }, thirdParty: { peninsular: 198, east: 110.4 } },
+        { key: '4400', label: '4,251 – 4,400 cc', comprehensive: { peninsular: 469.6, east: 336.1 }, thirdParty: { peninsular: 212.4, east: 118.2 } },
+        { key: 'over', label: 'Over 4,400 cc', comprehensive: { peninsular: 501.3, east: 359.1 }, thirdParty: { peninsular: 226.8, east: 126.6 } },
+    ];
+    const NCD_LEVELS = [
+        { rate: 0, label: 'New or after a claim' },
+        { rate: 25, label: '1 claim-free year' },
+        { rate: 30, label: '2 claim-free years' },
+        { rate: 38.33, label: '3 claim-free years' },
+        { rate: 45, label: '4 claim-free years' },
+        { rate: 55, label: '5+ claim-free years' },
+    ];
+    const COVERAGES = ['comprehensive', 'tpft', 'tp'];
+    const REGIONS = ['peninsular', 'east'];
+    const METHODS = ['flat', 'reducing'];
+    const DOWN_PRESETS = [0, 10, 20, 30];
+    const COST_PARTS = [
+        { key: 'down', name: 'Down payment' },
+        { key: 'principal', name: 'Loan amount' },
+        { key: 'interest', name: 'Interest' },
+    ];
+    const CHART = {
+        principal: '#3B82F6',
+        interest: '#1848A6',
+        surface: '#FFFFFF',
+        grid: '#E6ECF4',
+        axis: '#C3CFE0',
+        text: '#5B6B82',
+        ink: '#0F172A',
+    };
+    const TOP_RADIUS = { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 };
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const amountFormat = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const decimalFormat = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2 });
+    const compactFormat = new Intl.NumberFormat('en-MY', { notation: 'compact', maximumFractionDigits: 1 });
+    const formatAmount = (value) => amountFormat.format(value);
+    const formatMoney = (value) => `RM ${formatAmount(value)}`;
+    const formatPercent = (value) => `${decimalFormat.format(value)}%`;
+    const formatYears = (years) => `${years} ${years === 1 ? 'year' : 'years'}`;
+    const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+    const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+    const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+    const toNumber = (value, max) => {
+        const number = Number(value);
+        return Number.isFinite(number) && number > 0 ? Math.min(number, max) : 0;
+    };
+    const parseNumber = (text, max) => {
+        const [whole = '', ...fraction] = String(text).replace(/[^\d.]/g, '').split('.');
+        return toNumber(`${whole}.${fraction.join('')}`, max);
+    };
+    const formatInput = (value, format) => {
+        if (format === 'rate') {
+            return decimalFormat.format(value);
+        }
+        return value > 0 ? formatAmount(value) : '';
+    };
+
+    const defaults = () => ({
+        tab: 'insurance',
+        insurance: { value: 50000, coverage: 'comprehensive', region: 'peninsular', engine: '1650', ncd: 25 },
+        loan: { price: 50000, downMode: 'percent', downPercent: 10, downAmount: 0, years: 9, rate: 2.8, method: 'flat' },
+    });
+
+    const normalize = (data) => {
+        const base = defaults();
+        const insurance = data?.insurance ?? {};
+        const loan = data?.loan ?? {};
+
+        return {
+            tab: pick(data?.tab, TABS, base.tab),
+            insurance: {
+                value: toNumber(insurance.value ?? base.insurance.value, MAX_AMOUNT),
+                coverage: pick(insurance.coverage, COVERAGES, base.insurance.coverage),
+                region: pick(insurance.region, REGIONS, base.insurance.region),
+                engine: pick(insurance.engine, ENGINE_BANDS.map((band) => band.key), base.insurance.engine),
+                ncd: pick(Number(insurance.ncd), NCD_LEVELS.map((level) => level.rate), base.insurance.ncd),
+            },
+            loan: {
+                price: toNumber(loan.price ?? base.loan.price, MAX_AMOUNT),
+                downMode: pick(loan.downMode, ['percent', 'amount'], base.loan.downMode),
+                downPercent: pick(Number(loan.downPercent), DOWN_PRESETS, base.loan.downPercent),
+                downAmount: toNumber(loan.downAmount, MAX_AMOUNT),
+                years: clamp(Math.round(Number(loan.years)) || base.loan.years, 1, MAX_YEARS),
+                rate: toNumber(loan.rate ?? base.loan.rate, MAX_RATE),
+                method: pick(loan.method, METHODS, base.loan.method),
+            },
+        };
+    };
+
+    const bandOf = (key) => ENGINE_BANDS.find((band) => band.key === key) ?? ENGINE_BANDS[0];
+
+    const canQuote = (insurance) => insurance.coverage === 'tp' || insurance.value > 0;
+
+    const insuranceQuote = ({ value, coverage, region, engine, ncd }) => {
+        const band = bandOf(engine);
+        const extraThousands = Math.max(0, Math.ceil((value - 1000) / 1000));
+        const comprehensive = band.comprehensive[region] + extraThousands * PER_THOUSAND[region];
+        const basicByCoverage = {
+            comprehensive,
+            tpft: comprehensive * TPFT_SHARE,
+            tp: band.thirdParty[region],
+        };
+        const basic = round2(basicByCoverage[coverage]);
+        const afterNcd = round2(basic * (1 - ncd / 100));
+        const sst = round2(afterNcd * SST_RATE);
+
+        return { basic, discount: round2(basic - afterNcd), afterNcd, sst, total: round2(afterNcd + sst + STAMP_DUTY) };
+    };
+
+    const downPaymentOf = (loan) => (loan.downMode === 'percent'
+        ? round2((loan.price * loan.downPercent) / 100)
+        : loan.downAmount);
+
+    const annuityPayment = (principal, monthlyRate, months) => (monthlyRate === 0
+        ? principal / months
+        : (principal * monthlyRate) / (1 - (1 + monthlyRate) ** -months));
+
+    const effectiveRate = (principal, payment, months) => {
+        let low = 0;
+        let high = 1;
+        for (let step = 0; step < 60; step += 1) {
+            const mid = (low + high) / 2;
+            if (annuityPayment(principal, mid, months) > payment) {
+                high = mid;
+            } else {
+                low = mid;
+            }
+        }
+        return ((low + high) / 2) * 12 * 100;
+    };
+
+    const loanSchedule = ({ principal, rate, years, method }) => {
+        const months = years * 12;
+        const monthlyRate = rate / 100 / 12;
+        const flatInterest = principal * (rate / 100) * years;
+        const payment = method === 'flat'
+            ? (principal + flatInterest) / months
+            : annuityPayment(principal, monthlyRate, months);
+        const sumOfDigits = (months * (months + 1)) / 2;
+        const interestFor = (month, balance) => (method === 'flat'
+            ? (flatInterest * (months - month + 1)) / sumOfDigits
+            : balance * monthlyRate);
+
+        let balance = principal;
+        const rows = [];
+        for (let year = 1; year <= years; year += 1) {
+            let interest = 0;
+            for (let month = 1; month <= 12; month += 1) {
+                const charged = interestFor((year - 1) * 12 + month, balance);
+                interest += charged;
+                balance -= payment - charged;
+            }
+            rows.push({ year, paid: payment * 12, principal: payment * 12 - interest, interest, balance: Math.max(0, balance) });
+        }
+
+        const totalPaid = payment * months;
+        const totalInterest = totalPaid - principal;
+        return {
+            payment,
+            months,
+            totalPaid,
+            totalInterest,
+            rows,
+            effectiveRate: method === 'flat' ? effectiveRate(principal, payment, months) : rate,
+            flatRate: (totalInterest / principal / years) * 100,
+        };
+    };
+
+    let state = defaults();
+    let saveTimer = null;
+    let saveFailed = false;
+    let chart = null;
+    let chartRows = [];
+    const headline = { insurance: null, loan: null };
+    const resultInView = { insurance: true, loan: true };
+
+    const $dock = $('#dock');
+    const setOut = (key, text) => $(`[data-out="${key}"]`).text(text);
+
+    const toast = (title, icon = 'success') => Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon,
+        titleText: title,
+        timer: 4000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+    });
+
+    const saveNow = () => {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            saveFailed = false;
+        } catch (error) {
+            console.error(error);
+            if (!saveFailed) {
+                saveFailed = true;
+                toast('Could not save your inputs in this browser.', 'error');
+            }
+        }
+    };
+
+    const queueSave = () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveNow, 250);
+    };
+
+    const loadState = () => {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                state = normalize(JSON.parse(raw));
+            }
+        } catch (error) {
+            console.error(error);
+        }
+        const hashTab = window.location.hash.slice(1);
+        if (TABS.includes(hashTab)) {
+            state.tab = hashTab;
+        }
+    };
+
+    const readInput = (input) => {
+        const clean = input.value.replace(/[^\d.,]/g, '');
+        if (clean !== input.value) {
+            input.value = clean;
+        }
+        return parseNumber(clean, LIMITS[input.dataset.format]);
+    };
+
+    const paintHero = (key, value) => {
+        const $hero = $(`[data-hero="${key}"]`);
+        const hasValue = value !== null;
+        const [whole, cents] = hasValue ? formatAmount(value).split('.') : ['—', ''];
+        $hero.find('[data-hero-currency]').prop('hidden', !hasValue);
+        $hero.find('[data-hero-whole]').text(whole);
+        $hero.find('[data-hero-cents]').text(hasValue ? `.${cents}` : '');
+        headline[key] = value;
+    };
+
+    const updateDock = () => {
+        const value = headline[state.tab];
+        $('#dockLabel').text(state.tab === 'insurance' ? 'Yearly insurance payment' : 'Monthly loan payment');
+        $('#dockValue').text(value === null ? '' : formatMoney(value));
+        $dock.prop('hidden', value === null || resultInView[state.tab]);
+    };
+
+    const renderNcdBars = (insurance, ready) => {
+        const $list = $('#ncdBars').empty();
+        $list.prop('hidden', !ready);
+        $('#ncdEmpty').prop('hidden', ready);
+        if (!ready) {
+            return;
+        }
+
+        const levels = NCD_LEVELS.map((level) => ({
+            ...level,
+            total: insuranceQuote({ ...insurance, ncd: level.rate }).total,
+        }));
+        const highest = levels[0].total;
+
+        levels.forEach((level) => {
+            const isCurrent = level.rate === insurance.ncd;
+            const $label = $('<span class="flex min-w-0 items-center gap-2"></span>').append(
+                $('<span class="tabular-nums"></span>').toggleClass('font-semibold', isCurrent).text(formatPercent(level.rate)),
+                $('<span class="truncate text-xs text-muted"></span>').text(level.label),
+            );
+            if (isCurrent) {
+                $label.append('<span class="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-medium">You</span>');
+            }
+            const $value = $('<span class="shrink-0 tabular-nums"></span>')
+                .toggleClass('font-semibold', isCurrent)
+                .text(formatMoney(level.total));
+            const $bar = $('<span class="ncd-bar block h-2.5 rounded-r-[4px]"></span>')
+                .addClass(isCurrent ? 'bg-accent' : 'bg-ncd')
+                .css('width', `${highest > 0 ? (level.total / highest) * 100 : 0}%`);
+
+            $list.append($('<li class="flex flex-col gap-1.5"></li>')
+                .attr('aria-current', isCurrent ? 'true' : null)
+                .append($('<div class="flex items-center justify-between gap-3 text-sm"></div>').append($label, $value), $bar));
+        });
+    };
+
+    const renderInsurance = () => {
+        const { insurance } = state;
+        const needsValue = insurance.coverage !== 'tp';
+        const ready = canQuote(insurance);
+
+        $('#marketValue').prop('disabled', !needsValue);
+        $('#marketValueHint').text(needsValue
+            ? "What your car is worth today. Your insurer covers it up to this amount."
+            : 'Not needed for third party only cover, because your own car is not insured.');
+
+        if (!ready) {
+            paintHero('insurance', null);
+            $('#insuranceCaption').text('Enter the market value to see your premium.');
+            ['basic', 'discount', 'afterNcd', 'sst', 'stamp', 'total'].forEach((key) => setOut(`ins.${key}`, '—'));
+            setOut('ins.ncdRate', '');
+        } else {
+            const quote = insuranceQuote(insurance);
+            paintHero('insurance', quote.total);
+            $('#insuranceCaption').text(`About ${formatMoney(quote.total / 12)} a month, including SST and stamp duty.`);
+            setOut('ins.basic', formatMoney(quote.basic));
+            setOut('ins.ncdRate', `(${formatPercent(insurance.ncd)})`);
+            setOut('ins.discount', quote.discount > 0 ? `− ${formatMoney(quote.discount)}` : formatMoney(0));
+            setOut('ins.afterNcd', formatMoney(quote.afterNcd));
+            setOut('ins.sst', formatMoney(quote.sst));
+            setOut('ins.stamp', formatMoney(STAMP_DUTY));
+            setOut('ins.total', formatMoney(quote.total));
+        }
+
+        renderNcdBars(insurance, ready);
+        updateDock();
+    };
+
+    const renderCostBar = (parts) => {
+        const total = COST_PARTS.reduce((sum, { key }) => sum + parts[key], 0);
+        COST_PARTS.forEach(({ key }) => {
+            const share = total > 0 ? (parts[key] / total) * 100 : 0;
+            $(`[data-part="${key}"]`).prop('hidden', parts[key] <= 0).css('flex-basis', `${share}%`);
+            $(`[data-part-amount="${key}"]`).text(total > 0 ? formatMoney(parts[key]) : '—');
+            $(`[data-part-share="${key}"]`).text(`${share.toFixed(1)}%`);
+        });
+        $('#costBar').attr('aria-label', total > 0
+            ? COST_PARTS.map(({ key, name }) => `${name} ${formatMoney(parts[key])}`).join(', ')
+            : 'No loan entered yet');
+    };
+
+    const cell = (text) => $('<td class="td"></td>').text(text);
+
+    const renderTable = (schedule) => {
+        const $body = $('#scheduleBody').empty();
+        schedule.rows.forEach((row) => {
+            $body.append($('<tr></tr>').append(
+                cell(String(row.year)),
+                cell(formatMoney(row.paid)),
+                cell(formatMoney(row.principal)),
+                cell(formatMoney(row.interest)),
+                cell(formatMoney(row.balance)),
+            ));
+        });
+        $('#scheduleFoot').empty().append($('<tr></tr>').append(
+            cell('Total'),
+            cell(formatMoney(schedule.totalPaid)),
+            cell(formatMoney(schedule.totalPaid - schedule.totalInterest)),
+            cell(formatMoney(schedule.totalInterest)),
+            cell('—'),
+        ));
+    };
+
+    const renderChart = (schedule) => {
+        if (!chart) {
+            return;
+        }
+        chartRows = schedule.rows;
+        chart.data.labels = schedule.rows.map((row) => String(row.year));
+        chart.data.datasets[0].data = schedule.rows.map((row) => round2(row.principal));
+        chart.data.datasets[1].data = schedule.rows.map((row) => round2(row.interest));
+        chart.update();
+        chart.canvas.setAttribute('aria-label', `Principal and interest paid in each of ${formatYears(schedule.rows.length)}. `
+            + `Total interest ${formatMoney(schedule.totalInterest)}. Switch to the table view for every figure.`);
+    };
+
+    const renderRateNote = (loan, schedule) => {
+        const show = loan.rate > 0;
+        $('#rateNote').prop('hidden', !show);
+        if (!show) {
+            return;
+        }
+        $('[data-rate-note]').text(loan.method === 'flat'
+            ? `A ${formatPercent(loan.rate)} flat rate costs about the same as ${formatPercent(schedule.effectiveRate)} `
+                + 'on a reducing balance, because flat interest is charged on the full loan even as you pay it down.'
+            : `This costs about the same as a ${formatPercent(schedule.flatRate)} flat rate. `
+                + 'Use that number to compare with banks that quote flat rates.');
+    };
+
+    const renderLoan = () => {
+        const { loan } = state;
+        const down = downPaymentOf(loan);
+        const principal = round2(loan.price - down);
+        const downInvalid = loan.price > 0 && down >= loan.price;
+        const ready = loan.price > 0 && !downInvalid;
+        const months = loan.years * 12;
+
+        $('#downHint').text(loan.price > 0
+            ? `${formatPercent((down / loan.price) * 100)} of the car price.`
+            : 'Enter the car price first.');
+        $('#downPayment').attr('aria-invalid', String(downInvalid));
+        $('#downError').prop('hidden', !downInvalid);
+        $('[data-down]').each((_, chip) => {
+            const pressed = loan.downMode === 'percent' && Number(chip.dataset.down) === loan.downPercent;
+            chip.setAttribute('aria-pressed', String(pressed));
+        });
+
+        $('#loanYearsText').text(formatYears(loan.years));
+        $('#loanMonthsText').text(`· ${months} months`);
+        $('#loanYears').attr('aria-valuetext', `${formatYears(loan.years)}, ${months} months`);
+        $('#methodHint').text(loan.method === 'flat'
+            ? 'Used by most Malaysian banks for car loans. Interest is charged on the full loan amount for the whole period.'
+            : 'Interest is charged only on what you still owe, so it gets smaller as you pay.');
+
+        $('#scheduleContent').prop('hidden', !ready);
+        $('#scheduleEmpty').prop('hidden', ready);
+
+        if (!ready) {
+            paintHero('loan', null);
+            $('#loanCaption').text(downInvalid
+                ? 'Lower the down payment to see your monthly payment.'
+                : 'Enter the car price to see your monthly payment.');
+            ['principal', 'interest', 'repayment', 'cost'].forEach((key) => setOut(`loan.${key}`, '—'));
+            $('#scheduleSubtitle').text('');
+            $('#rateNote').prop('hidden', true);
+            renderCostBar({ down: 0, principal: 0, interest: 0 });
+            updateDock();
+            return;
+        }
+
+        const schedule = loanSchedule({ principal, rate: loan.rate, years: loan.years, method: loan.method });
+        paintHero('loan', schedule.payment);
+        $('#loanCaption').text(`Every month for ${formatYears(loan.years)} (${months} payments).`);
+        setOut('loan.principal', formatMoney(principal));
+        setOut('loan.interest', formatMoney(schedule.totalInterest));
+        setOut('loan.repayment', formatMoney(schedule.totalPaid));
+        setOut('loan.cost', formatMoney(down + schedule.totalPaid));
+        $('#scheduleSubtitle').text(`${formatMoney(principal)} over ${formatYears(loan.years)} at ${formatPercent(loan.rate)} `
+            + `${loan.method === 'flat' ? 'flat' : 'on a reducing balance'}.`);
+
+        renderCostBar({ down, principal, interest: schedule.totalInterest });
+        renderRateNote(loan, schedule);
+        renderTable(schedule);
+        renderChart(schedule);
+        updateDock();
+    };
+
+    const fillInputs = () => {
+        const { insurance, loan } = state;
+        $('#marketValue').val(formatInput(insurance.value, 'money'));
+        $(`input[name="coverage"][value="${insurance.coverage}"]`).prop('checked', true);
+        $(`input[name="region"][value="${insurance.region}"]`).prop('checked', true);
+        $('#engine').val(insurance.engine);
+        $('#ncd').val(String(insurance.ncd));
+        $('#carPrice').val(formatInput(loan.price, 'money'));
+        $('#downPayment').val(formatInput(downPaymentOf(loan), 'money'));
+        $('#loanYears').val(loan.years);
+        $('#interestRate').val(formatInput(loan.rate, 'rate'));
+        $(`input[name="method"][value="${loan.method}"]`).prop('checked', true);
+    };
+
+    const showTab = (tab, { focus = false } = {}) => {
+        state.tab = tab;
+        $('[role="tab"]').each((_, element) => {
+            const selected = element.dataset.tab === tab;
+            element.setAttribute('aria-selected', String(selected));
+            element.tabIndex = selected ? 0 : -1;
+            if (selected && focus) {
+                element.focus();
+            }
+        });
+        $('[role="tabpanel"]').each((_, panel) => {
+            panel.hidden = panel.id !== `panel-${tab}`;
+        });
+        if (window.location.hash !== `#${tab}`) {
+            history.replaceState(null, '', `#${tab}`);
+        }
+        if (tab === 'loan' && chart) {
+            chart.resize();
+        }
+        updateDock();
+    };
+
+    const renderAll = () => {
+        fillInputs();
+        renderInsurance();
+        renderLoan();
+        showTab(state.tab);
+    };
+
+    const buildChart = () => {
+        Chart.defaults.font.family = 'Poppins, ui-sans-serif, system-ui, sans-serif';
+        Chart.defaults.font.size = 12;
+        Chart.defaults.color = CHART.text;
+
+        return new Chart(document.getElementById('loanChart'), {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Principal',
+                        data: [],
+                        backgroundColor: CHART.principal,
+                        borderRadius: (context) => (Number(context.chart.data.datasets[1].data[context.dataIndex]) > 0 ? 0 : TOP_RADIUS),
+                        maxBarThickness: 24,
+                    },
+                    {
+                        label: 'Interest',
+                        data: [],
+                        backgroundColor: CHART.interest,
+                        borderColor: CHART.surface,
+                        borderWidth: { top: 0, right: 0, bottom: 2, left: 0 },
+                        borderSkipped: false,
+                        borderRadius: TOP_RADIUS,
+                        maxBarThickness: 24,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: reduceMotion.matches ? false : { duration: 350 },
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: CHART.ink,
+                        padding: 12,
+                        cornerRadius: 8,
+                        boxPadding: 4,
+                        usePointStyle: true,
+                        titleFont: { weight: '600' },
+                        footerFont: { weight: '500' },
+                        callbacks: {
+                            title: (items) => `Year ${items[0].label}`,
+                            label: (item) => ` ${item.dataset.label}: ${formatMoney(item.parsed.y)}`,
+                            footer: (items) => {
+                                const row = chartRows[items[0].dataIndex];
+                                return row ? `Balance left: ${formatMoney(row.balance)}` : '';
+                            },
+                        },
+                    },
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                        grid: { display: false },
+                        border: { color: CHART.axis },
+                        title: { display: true, text: 'Year' },
+                    },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        grid: { color: CHART.grid },
+                        border: { display: false },
+                        ticks: {
+                            maxTicksLimit: 6,
+                            callback: (value) => (value === 0 ? '0' : `RM ${compactFormat.format(value)}`),
+                        },
+                    },
+                },
+            },
+        });
+    };
+
+    const confirmReset = async () => {
+        const { isConfirmed } = await Swal.fire({
+            icon: 'warning',
+            titleText: 'Reset both calculators?',
+            text: 'Every field goes back to its starting value.',
+            showCancelButton: true,
+            confirmButtonText: 'Reset',
+            reverseButtons: true,
+            focusCancel: true,
+            buttonsStyling: false,
+            customClass: { actions: 'gap-3', confirmButton: 'btn btn-danger', cancelButton: 'btn btn-quiet' },
+        });
+        return isConfirmed;
+    };
+
+    $('#engine').append(ENGINE_BANDS.map((band) => new Option(band.label, band.key)));
+    $('#ncd').append(NCD_LEVELS.map((level) => new Option(`${formatPercent(level.rate)} · ${level.label}`, String(level.rate))));
+
+    $(document).on('focusout', 'input[data-format]', function () {
+        this.value = formatInput(parseNumber(this.value, LIMITS[this.dataset.format]), this.dataset.format);
+    });
+
+    $('#marketValue').on('input', function () {
+        state.insurance.value = readInput(this);
+        renderInsurance();
+        queueSave();
+    });
+
+    $('#insuranceForm').on('change', 'input[type="radio"], select', function () {
+        state.insurance[this.name] = this.name === 'ncd' ? Number(this.value) : this.value;
+        renderInsurance();
+        queueSave();
+    });
+
+    $('#carPrice').on('input', function () {
+        state.loan.price = readInput(this);
+        if (state.loan.downMode === 'percent') {
+            $('#downPayment').val(formatInput(downPaymentOf(state.loan), 'money'));
+        }
+        renderLoan();
+        queueSave();
+    });
+
+    $('#downPayment').on('input', function () {
+        state.loan.downMode = 'amount';
+        state.loan.downAmount = readInput(this);
+        renderLoan();
+        queueSave();
+    });
+
+    $('[data-down]').on('click', function () {
+        state.loan.downMode = 'percent';
+        state.loan.downPercent = Number(this.dataset.down);
+        $('#downPayment').val(formatInput(downPaymentOf(state.loan), 'money'));
+        renderLoan();
+        queueSave();
+    });
+
+    $('#loanYears').on('input', function () {
+        state.loan.years = clamp(Number(this.value), 1, MAX_YEARS);
+        renderLoan();
+        queueSave();
+    });
+
+    $('#interestRate').on('input', function () {
+        state.loan.rate = readInput(this);
+        renderLoan();
+        queueSave();
+    });
+
+    $('#loanForm').on('change', 'input[name="method"]', function () {
+        state.loan.method = this.value;
+        renderLoan();
+        queueSave();
+    });
+
+    $('[role="tab"]').on('click', function () {
+        showTab(this.dataset.tab);
+        queueSave();
+    });
+
+    $('[role="tablist"]').on('keydown', (event) => {
+        const index = TABS.indexOf(state.tab);
+        const moves = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: TABS.length - 1 };
+        if (!(event.key in moves)) {
+            return;
+        }
+        event.preventDefault();
+        showTab(TABS[(moves[event.key] + TABS.length) % TABS.length], { focus: true });
+        queueSave();
+    });
+
+    $(window).on('hashchange', () => {
+        const tab = window.location.hash.slice(1);
+        if (TABS.includes(tab) && tab !== state.tab) {
+            showTab(tab);
+            queueSave();
+        }
+    });
+
+    $('[data-view]').on('click', function () {
+        const view = this.dataset.view;
+        $('[data-view]').each((_, button) => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+        $('[data-view-panel]').each((_, panel) => {
+            panel.hidden = panel.dataset.viewPanel !== view;
+        });
+    });
+
+    $('#resetAll').on('click', async () => {
+        if (!(await confirmReset())) {
+            return;
+        }
+        const { tab } = state;
+        state = { ...defaults(), tab };
+        renderAll();
+        saveNow();
+        toast('Calculators reset');
+    });
+
+    $dock.on('click', () => {
+        document.querySelector(`[data-result="${state.tab}"]`)
+            .scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    const resultObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            resultInView[entry.target.dataset.result] = entry.isIntersecting;
+        });
+        updateDock();
+    });
+    document.querySelectorAll('[data-result]').forEach((card) => resultObserver.observe(card));
+
+    $(window).on('pagehide', () => {
+        if (saveTimer) {
+            saveNow();
+        }
+    });
+
+    if (typeof window.Chart === 'undefined') {
+        $('#viewToggle, [data-view-panel="chart"]').prop('hidden', true);
+        $('[data-view-panel="table"]').prop('hidden', false);
+    } else {
+        chart = buildChart();
+    }
+
+    loadState();
+    renderAll();
+})(jQuery);
+</script>
+</body>
+</html>
