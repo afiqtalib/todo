@@ -303,8 +303,21 @@
                     <label for="carPrice" class="field-label">Car price</label>
                     <div class="affix">
                         <span class="prefix">RM</span>
-                        <input id="carPrice" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-format="money">
+                        <input id="carPrice" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-format="money" data-loan="price">
                     </div>
+                </div>
+
+                <div>
+                    <label for="rebate" class="field-label">Rebate</label>
+                    <div class="affix">
+                        <span class="prefix">RM</span>
+                        <input id="rebate" type="text" inputmode="decimal" autocomplete="off" class="field" placeholder="0.00" data-format="money" data-loan="rebate" aria-describedby="rebateHint rebateError">
+                    </div>
+                    <p id="rebateHint" class="field-hint">Discount from the dealer or carmaker. It comes off the car price before the loan.</p>
+                    <p id="rebateError" class="field-error" hidden>
+                        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                        Rebate must be less than the car price.
+                    </p>
                 </div>
 
                 <div>
@@ -324,7 +337,7 @@
                     <p id="downHint" class="field-hint"></p>
                     <p id="downError" class="field-error" hidden>
                         <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
-                        Down payment must be less than the car price.
+                        <span id="downErrorText"></span>
                     </p>
                 </div>
 
@@ -380,6 +393,7 @@
                 </div>
 
                 <dl class="rows">
+                    <div id="rebateRow" hidden><dt>Rebate</dt><dd class="text-gain" data-out="loan.rebate">—</dd></div>
                     <div><dt>Loan amount</dt><dd data-out="loan.principal">—</dd></div>
                     <div><dt>Total interest</dt><dd data-out="loan.interest">—</dd></div>
                     <div class="is-subtotal"><dt>Total repayment</dt><dd data-out="loan.repayment">—</dd></div>
@@ -581,7 +595,7 @@
     const defaults = () => ({
         tab: 'insurance',
         insurance: { value: 50000, coverage: 'comprehensive', region: 'peninsular', engine: '1650', ncd: 25 },
-        loan: { price: 57000, downMode: 'amount', downPercent: 10, downAmount: 19500, years: 9, rate: 2.7, method: 'flat' },
+        loan: { price: 57000, rebate: 0, downMode: 'amount', downPercent: 10, downAmount: 19500, years: 9, rate: 2.7, method: 'flat' },
     });
 
     const normalize = (data) => {
@@ -600,6 +614,7 @@
             },
             loan: {
                 price: toNumber(loan.price ?? base.loan.price, MAX_AMOUNT),
+                rebate: toNumber(loan.rebate ?? base.loan.rebate, MAX_AMOUNT),
                 downMode: pick(loan.downMode, ['percent', 'amount'], base.loan.downMode),
                 downPercent: pick(Number(loan.downPercent), DOWN_PRESETS, base.loan.downPercent),
                 downAmount: toNumber(loan.downAmount ?? base.loan.downAmount, MAX_AMOUNT),
@@ -630,8 +645,10 @@
         return { basic, discount: round2(basic - afterNcd), afterNcd, sst, total: round2(afterNcd + sst + STAMP_DUTY) };
     };
 
+    const netPriceOf = (loan) => Math.max(0, round2(loan.price - loan.rebate));
+
     const downPaymentOf = (loan) => (loan.downMode === 'percent'
-        ? round2((loan.price * loan.downPercent) / 100)
+        ? round2((netPriceOf(loan) * loan.downPercent) / 100)
         : loan.downAmount);
 
     const annuityPayment = (principal, monthlyRate, months) => (monthlyRate === 0
@@ -902,17 +919,23 @@
 
     const renderLoan = () => {
         const { loan } = state;
+        const netPrice = netPriceOf(loan);
         const down = downPaymentOf(loan);
-        const principal = round2(loan.price - down);
-        const downInvalid = loan.price > 0 && down >= loan.price;
-        const ready = loan.price > 0 && !downInvalid;
+        const principal = round2(netPrice - down);
+        const rebateInvalid = loan.price > 0 && loan.rebate >= loan.price;
+        const downInvalid = netPrice > 0 && down >= netPrice;
+        const ready = loan.price > 0 && !rebateInvalid && !downInvalid;
         const months = loan.years * 12;
+        const priceLabel = loan.rebate > 0 ? 'price after rebate' : 'car price';
 
-        $('#downHint').text(loan.price > 0
-            ? `${formatPercent((down / loan.price) * 100)} of the car price.`
+        $('#rebate').attr('aria-invalid', String(rebateInvalid));
+        $('#rebateError').prop('hidden', !rebateInvalid);
+        $('#downHint').prop('hidden', rebateInvalid).text(netPrice > 0
+            ? `${formatPercent((down / netPrice) * 100)} of the ${priceLabel}.`
             : 'Enter the car price first.');
         $('#downPayment').attr('aria-invalid', String(downInvalid));
         $('#downError').prop('hidden', !downInvalid);
+        $('#downErrorText').text(`Down payment must be less than the ${priceLabel}.`);
         $('[data-down]').each((_, chip) => {
             const pressed = loan.downMode === 'percent' && Number(chip.dataset.down) === loan.downPercent;
             chip.setAttribute('aria-pressed', String(pressed));
@@ -927,11 +950,13 @@
 
         $('#scheduleContent').prop('hidden', !ready);
         $('#scheduleEmpty').prop('hidden', ready);
+        $('#rebateRow').prop('hidden', !ready || loan.rebate <= 0);
 
         if (!ready) {
+            const tooHigh = rebateInvalid ? 'rebate' : 'down payment';
             paintHero('loan', null);
-            $('#loanCaption').text(downInvalid
-                ? 'Lower the down payment to see your monthly payment.'
+            $('#loanCaption').text(rebateInvalid || downInvalid
+                ? `Lower the ${tooHigh} to see your monthly payment.`
                 : 'Enter the car price to see your monthly payment.');
             ['principal', 'interest', 'repayment', 'cost'].forEach((key) => setOut(`loan.${key}`, '—'));
             $('#scheduleSubtitle').text('');
@@ -944,6 +969,7 @@
         const schedule = loanSchedule({ principal, rate: loan.rate, years: loan.years, method: loan.method });
         paintHero('loan', schedule.payment);
         $('#loanCaption').text(`Every month for ${formatYears(loan.years)} (${months} payments).`);
+        setOut('loan.rebate', `− ${formatMoney(loan.rebate)}`);
         setOut('loan.principal', formatMoney(principal));
         setOut('loan.interest', formatMoney(schedule.totalInterest));
         setOut('loan.repayment', formatMoney(schedule.totalPaid));
@@ -966,6 +992,7 @@
         $('#engine').val(insurance.engine);
         $('#ncd').val(String(insurance.ncd));
         $('#carPrice').val(formatInput(loan.price, 'money'));
+        $('#rebate').val(formatInput(loan.rebate, 'money'));
         $('#downPayment').val(formatInput(downPaymentOf(loan), 'money'));
         $('#loanYears').val(loan.years);
         $('#interestRate').val(formatInput(loan.rate, 'rate'));
@@ -1127,8 +1154,8 @@
         queueSave();
     });
 
-    $('#carPrice').on('input', function () {
-        state.loan.price = readInput(this);
+    $('#carPrice, #rebate').on('input', function () {
+        state.loan[this.dataset.loan] = readInput(this);
         if (state.loan.downMode === 'percent') {
             $('#downPayment').val(formatInput(downPaymentOf(state.loan), 'money'));
         }
