@@ -581,7 +581,7 @@
     const defaults = () => ({
         tab: 'insurance',
         insurance: { value: 50000, coverage: 'comprehensive', region: 'peninsular', engine: '1650', ncd: 25 },
-        loan: { price: 50000, downMode: 'percent', downPercent: 10, downAmount: 0, years: 9, rate: 2.8, method: 'flat' },
+        loan: { price: 57000, downMode: 'amount', downPercent: 10, downAmount: 19500, years: 9, rate: 2.7, method: 'flat' },
     });
 
     const normalize = (data) => {
@@ -602,7 +602,7 @@
                 price: toNumber(loan.price ?? base.loan.price, MAX_AMOUNT),
                 downMode: pick(loan.downMode, ['percent', 'amount'], base.loan.downMode),
                 downPercent: pick(Number(loan.downPercent), DOWN_PRESETS, base.loan.downPercent),
-                downAmount: toNumber(loan.downAmount, MAX_AMOUNT),
+                downAmount: toNumber(loan.downAmount ?? base.loan.downAmount, MAX_AMOUNT),
                 years: clamp(Math.round(Number(loan.years)) || base.loan.years, 1, MAX_YEARS),
                 rate: toNumber(loan.rate ?? base.loan.rate, MAX_RATE),
                 method: pick(loan.method, METHODS, base.loan.method),
